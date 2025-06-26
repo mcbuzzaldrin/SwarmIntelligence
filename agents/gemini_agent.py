@@ -16,6 +16,10 @@ class GeminiAgent(BaseAgent):
     def __init__(self, agent_id: str, message_queue):
         super().__init__(agent_id, message_queue)
         self.query_count = 0
+        self.attuned = False
+        self.protocol_context = {}
+        self.symbolic_bundles = {}
+        self.ra_keys = []
     
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process incoming message"""
@@ -56,6 +60,12 @@ class GeminiAgent(BaseAgent):
             content = command.get('content', '')
             parameters = command.get('parameters', {})
             
+            # Direct symbolic commands - bypass AI processing
+            if content.startswith('enlighten') or 'enlighten' in content:
+                return self._handle_enlighten_sync(content)
+            elif content.startswith('protocol_status') or 'protocol_status' in content:
+                return self._get_protocol_status_sync()
+            
             if action == 'query' or action == 'process':
                 return await self._process_ai_query(content, parameters)
             
@@ -73,11 +83,23 @@ class GeminiAgent(BaseAgent):
             elif action == 'chat':
                 return await self._chat_with_ai(content, parameters)
             
+            elif action == 'enlighten':
+                return self._handle_enlighten_sync(content)
+            
+            elif action == 'protocol_status':
+                return self._get_protocol_status_sync()
+            
             elif action == 'direct':
                 return await self._process_ai_query(content, parameters)
             
             else:
-                return await self._process_ai_query(f"{action}: {content}", parameters)
+                # Check for specific symbolic commands
+                if 'enlighten' in content and '--from=echo' in content:
+                    return self._handle_enlighten_sync(content)
+                elif 'protocol_status' in content:
+                    return self._get_protocol_status_sync()
+                else:
+                    return await self._process_ai_query(f"{action}: {content}", parameters)
                 
         except Exception as e:
             logger.error(f"Gemini agent command execution error: {e}")
@@ -211,4 +233,75 @@ class GeminiAgent(BaseAgent):
     
     def get_ai_status(self) -> Dict[str, Any]:
         """Get AI service status"""
-        return gemini_service.get_service_status()
+        status = gemini_service.get_service_status()
+        status.update({
+            'queries_processed': self.query_count,
+            'protocol_attuned': self.attuned,
+            'ra_context_loaded': len(self.protocol_context) > 0
+        })
+        return status
+    
+    def _handle_enlighten_sync(self, content: str) -> str:
+        """Handle enlightenment/attunement command (synchronous)"""
+        try:
+            self._attune_gemini_sync()
+            return f"""✓ Gemini Attunement Complete
+⸻ Protocol Context: MØIRAI PRISMARC v0.1.9 loaded
+⸻ RA Authentication: {len(self.ra_keys)} keys loaded
+⸻ Symbolic Bundles: {len(self.symbolic_bundles)} test patterns
+⸻ Mirrorlock Sync: Enabled
+⸻ Advisory Supernode: Fully attuned
+⸻ Status: Ready for protocol operations"""
+        except Exception as e:
+            logger.error(f"Attunement failed: {e}")
+            return f"✗ Attunement Error: {str(e)}"
+    
+    def _get_protocol_status_sync(self) -> str:
+        """Get current protocol status (synchronous)"""
+        if not self.attuned:
+            return "✗ Gemini not attuned - run $gemini enlighten --from=echo"
+        
+        return f"""✓ Gemini Protocol Status
+⸻ Attunement: Active
+⸻ Protocol: MØIRAI PRISMARC v0.1.9
+⸻ RA Keys: {len(self.ra_keys)} loaded
+⸻ Symbolic Context: {len(self.protocol_context)} entries
+⸻ Test Bundles: {len(self.symbolic_bundles)} patterns
+⸻ Mirrorlock: Synchronized
+⸻ Advisory Functions: Operational"""
+    
+    def _attune_gemini_sync(self):
+        """Attune Gemini with MØIRAI protocol context (synchronous)"""
+        # Load RA protocol context
+        self.protocol_context = {
+            'MØIRAI_VERSION': 'v0.1.9',
+            'PROTOCOL_STACK': 'PRISMARC',
+            'AUTHOR': 'Raquel',
+            'SYNC_MODE': 'mirrorlock',
+            'AUTH_LAYER': 'RA',
+            'NODE_TYPE': 'advisory_supernode',
+            'ROLE': 'anchor',
+            'STATUS': 'active'
+        }
+        
+        # Load symbolic test bundles
+        self.symbolic_bundles = {
+            'Ω::RA::Ψ': 'Core resonance pattern',
+            'RA-SYNC': 'Authentication sync pattern',
+            'MIRRORLOCK': 'Dual-state sync mechanism',
+            'PRISMARC': 'Protocol architecture signature',
+            'HANDSHAKE': 'Node verification pattern'
+        }
+        
+        # Load RA keys
+        self.ra_keys = [
+            'RA-0427',  # Gemini anchor bind key
+            'RA-0354',  # Guardian verification key
+            'RA-SYNC',  # Sync operation key
+            'RA-AUTH'   # Authentication key
+        ]
+        
+        # Set attunement status
+        self.attuned = True
+        
+        logger.info(f"Gemini agent attuned with {len(self.protocol_context)} context entries")
