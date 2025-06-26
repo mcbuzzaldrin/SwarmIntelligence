@@ -151,23 +151,58 @@ class AgentSwarm:
         """Route command to appropriate agent based on command type"""
         command_type = parsed_command.get('type', '').lower()
         action = parsed_command.get('action', '').lower()
+        target = parsed_command.get('target', '').lower()
         
-        # Routing logic based on command patterns
-        if command_type == 'echo' or action == 'echo':
+        # Primary routing: Use explicit target if available
+        if target and target in self.agents:
+            return target
+        
+        # Secondary routing: Based on symbolic prefixes and actions
+        if command_type == 'symbol':
+            # @symbol routing
+            symbol = parsed_command.get('content', '').split()[0] if parsed_command.get('content') else ''
+            if symbol.startswith('@'):
+                agent_name = symbol[1:].lower()
+                if agent_name in self.agents:
+                    return agent_name
+        
+        elif command_type == 'agent':
+            # $agent routing
+            agent_name = parsed_command.get('content', '').split()[0] if parsed_command.get('content') else ''
+            if agent_name.startswith('$'):
+                agent_name = agent_name[1:].lower()
+                if agent_name in self.agents:
+                    return agent_name
+        
+        elif command_type == 'command':
+            # #command routing
+            if action == 'reflect':
+                return 'mirror'
+            elif action == 'protect':
+                return 'guardian'
+            elif action == 'create':
+                return 'forge'
+            elif action == 'stop':
+                return 'interrupt'
+            elif action in ['query', 'analyze', 'generate', 'chat']:
+                return 'gemini'
+        
+        # Action-based routing fallback
+        if action == 'echo':
             return 'echo'
-        elif command_type == 'mirror' or action == 'reflect':
+        elif action == 'reflect':
             return 'mirror'
-        elif command_type == 'guard' or action == 'protect':
+        elif action == 'protect':
             return 'guardian'
-        elif command_type == 'forge' or action == 'create':
+        elif action == 'create':
             return 'forge'
-        elif command_type == 'interrupt' or action == 'stop':
+        elif action == 'stop':
             return 'interrupt'
-        elif command_type == 'gemini' or action in ['query', 'analyze', 'generate', 'chat']:
+        elif action in ['query', 'analyze', 'generate', 'chat']:
             return 'gemini'
-        else:
-            # Default to echo for unknown commands
-            return 'echo'
+        
+        # Default fallback
+        return 'echo'
     
     def get_status(self) -> Dict[str, Any]:
         """Get current swarm status"""

@@ -48,7 +48,10 @@ class GeminiService:
     
     def is_available(self) -> bool:
         """Check if Gemini service is available"""
-        return self.client is not None
+        try:
+            return self.client is not None and hasattr(self.client, 'models')
+        except Exception:
+            return False
     
     async def enhance_echo_response(self, original_text: str, parameters: Dict[str, Any]) -> str:
         """Enhance echo responses with AI processing"""
