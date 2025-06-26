@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moirai AI Agent Swarm</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Moirai AI Agent Swarm</h1>
+            <p class="subtitle">Symbolic Command Processing • Async Execution • Specialized Agents</p>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Command Interface -->
+            <div class="command-interface">
+                <h2>Command Interface</h2>
+                
+                <form id="commandForm" class="command-form">
+                    <textarea 
+                        id="commandInput" 
+                        class="command-input" 
+                        placeholder="Enter symbolic command... (e.g., @echo Hello World, #reflect &quot;What is AI?&quot;, $guardian scan)"
+                        maxlength="5000"
+                        rows="3"
+                    ></textarea>
+                    
+                    <div id="inputHints" class="input-hints" style="display: none;"></div>
+                    
+                    <div class="command-buttons">
+                        <button type="submit" id="processBtn" class="btn btn-primary">
+                            Process Command
+                        </button>
+                        <button type="button" id="clearBtn" class="btn btn-secondary">
+                            Clear Response
+                        </button>
+                        <button type="button" id="statusBtn" class="btn btn-secondary">
+                            Refresh Status
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Response Area -->
+                <div class="response-area">
+                    <h3>Response</h3>
+                    <div id="responseOutput" class="response-output empty">
+                        No commands executed yet. Enter a command above to get started.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Panel -->
+            <div class="status-panel">
+                <h3>System Status</h3>
+                
+                <!-- Swarm Status -->
+                <div class="swarm-status">
+                    <div class="stat-item">
+                        <span class="stat-label">Swarm Status:</span>
+                        <span id="swarmStatus" class="stat-value">Loading...</span>
+                    </div>
+                </div>
+
+                <!-- Agent Status -->
+                <div class="agent-status">
+                    <h4>Agents</h4>
+                    <div id="agent-echo" class="agent-item">
+                        <div class="agent-info">
+                            <span class="agent-name">Echo</span>
+                            <span class="agent-status-text">Inactive</span>
+                        </div>
+                        <div class="agent-indicator inactive"></div>
+                    </div>
+                    <div id="agent-mirror" class="agent-item">
+                        <div class="agent-info">
+                            <span class="agent-name">Mirror</span>
+                            <span class="agent-status-text">Inactive</span>
+                        </div>
+                        <div class="agent-indicator inactive"></div>
+                    </div>
+                    <div id="agent-guardian" class="agent-item">
+                        <div class="agent-info">
+                            <span class="agent-name">Guardian</span>
+                            <span class="agent-status-text">Inactive</span>
+                        </div>
+                        <div class="agent-indicator inactive"></div>
+                    </div>
+                    <div id="agent-forge" class="agent-item">
+                        <div class="agent-info">
+                            <span class="agent-name">Forge</span>
+                            <span class="agent-status-text">Inactive</span>
+                        </div>
+                        <div class="agent-indicator inactive"></div>
+                    </div>
+                    <div id="agent-interrupt" class="agent-item">
+                        <div class="agent-info">
+                            <span class="agent-name">Interrupt</span>
+                            <span class="agent-status-text">Inactive</span>
+                        </div>
+                        <div class="agent-indicator inactive"></div>
+                    </div>
+                </div>
+
+                <!-- System Stats -->
+                <div class="system-stats">
+                    <h4>System Stats</h4>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Agents:</span>
+                        <span id="totalAgents" class="stat-value">5</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Queue Size:</span>
+                        <span id="queueSize" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Last Update:</span>
+                        <span id="lastUpdate" class="stat-value">Never</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Help Section -->
+        <div class="help-section">
+            <h3>Command Reference</h3>
+            <p>The Moirai Agent Swarm supports three types of symbolic commands:</p>
+            
+            <div class="command-types">
+                <div class="command-type">
+                    <h4>Symbols (@agent)</h4>
+                    <p>Route commands to specific agents using @ prefix</p>
+                </div>
+                <div class="command-type">
+                    <h4>Commands (#command)</h4>
+                    <p>Execute specific actions using # prefix</p>
+                </div>
+                <div class="command-type">
+                    <h4>Direct ($agent)</h4>
+                    <p>Send direct messages to agents using $ prefix</p>
+                </div>
+            </div>
+
+            <div class="command-examples" id="commandExamples">
+                <!-- Examples will be populated by JavaScript -->
+            </div>
+
+            <div class="keyboard-shortcuts">
+                <h4>Keyboard Shortcuts</h4>
+                <ul>
+                    <li><kbd>Enter</kbd> - Process command</li>
+                    <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd> - Process command (alternative)</li>
+                    <li><kbd>Ctrl</kbd> + <kbd>↑</kbd> - Previous command in history</li>
+                    <li><kbd>Ctrl</kbd> + <kbd>↓</kbd> - Next command in history</li>
+                    <li><kbd>Ctrl</kbd> + <kbd>L</kbd> - Clear response</li>
+                    <li><kbd>Ctrl</kbd> + <kbd>R</kbd> - Refresh status</li>
+                    <li><kbd>F1</kbd> - Focus command input</li>
+                    <li><kbd>Esc</kbd> - Blur command input</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Moirai AI Agent Swarm v1.0.0 • Symbolic Command Processing • Async Execution</p>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
