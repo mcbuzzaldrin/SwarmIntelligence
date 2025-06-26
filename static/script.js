@@ -209,7 +209,9 @@ class MoiraiSwarmInterface {
     }
     
     handleCommandSuccess(result, processingTime) {
-        const output = this.formatCommandResult(result, processingTime);
+        // Extract the actual result data from the nested structure
+        const commandResult = result.result || result;
+        const output = this.formatCommandResult(commandResult, processingTime);
         this.updateResponse(output, 'success');
         this.showMessage('Command executed successfully', 'success');
         
