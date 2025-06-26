@@ -111,6 +111,17 @@ class SymbolicParser:
                 agent_name = parts[0][1:].lower()  # Remove $ prefix
                 content = parts[1] if len(parts) > 1 else ''
                 
+                # Check for swarm-level commands
+                if agent_name in ['symbolic', 'swarm'] or content.startswith('ALL'):
+                    return {
+                        'type': 'agent',
+                        'action': 'direct',
+                        'target': 'symbolic',
+                        'content': f"{agent_name} {content}".strip(),
+                        'parameters': self._extract_parameters(content),
+                        'raw_command': command
+                    }
+                
                 return {
                     'type': 'agent',
                     'action': 'direct',

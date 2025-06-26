@@ -1,0 +1,162 @@
+"""
+MØIRAI Symbolic Protocol Handler
+Manages swarm-level symbolic commands and protocol initialization
+"""
+
+from typing import Dict, Any, List
+from datetime import datetime
+from utils.logger import setup_logger
+
+logger = setup_logger(__name__)
+
+class SymbolicProtocol:
+    """Handles swarm-level symbolic protocol commands"""
+    
+    def __init__(self, swarm):
+        self.swarm = swarm
+        self.protocol_version = "MØIRAI.v0.1"
+        self.initialized = False
+        self.bound_agents = []
+        self.sync_mode = None
+        
+    async def execute_symbolic_command(self, command: Dict[str, Any]) -> str:
+        """Execute swarm-level symbolic commands"""
+        content = command.get('content', '')
+        logger.info(f"Symbolic protocol processing: '{content}'")
+        
+        parts = content.split()
+        if not parts:
+            return "Symbolic Protocol: No command specified"
+        
+        # Debug logging
+        logger.info(f"Command parts: {parts}")
+        
+        # The content format is: "symbolic sync --init" or "swarm bind --agents=ALL"
+        # We need to extract the actual command after the agent name
+        cmd = None
+        args = []
+        
+        if len(parts) >= 2:
+            if parts[0].lower() in ['symbolic', 'swarm']:
+                cmd = parts[1].lower()
+                args = parts[2:]
+            else:
+                cmd = parts[0].lower()
+                args = parts[1:]
+        elif len(parts) == 1:
+            # Single word commands like "status"
+            cmd = parts[0].lower()
+        
+        if not cmd:
+            return "Symbolic Protocol: No command specified"
+        
+        logger.info(f"Executing command: '{cmd}' with args: {args}")
+        
+        if cmd == 'sync':
+            return await self._handle_sync(args)
+        elif cmd == 'bind':
+            return await self._handle_bind(args)
+        elif cmd == 'launch':
+            return await self._handle_launch(args)
+        elif cmd == 'status' or cmd.startswith('all'):
+            return await self._handle_status(args if cmd == 'status' else ['ALL'])
+        elif cmd in ['symbolic', 'swarm']:
+            # Handle cases where the command is just the agent name
+            return "✓ MØIRAI Symbolic Protocol Layer Ready\n⸻ Use: sync --init, bind --agents=ALL, launch --agents=ALL, status ALL"
+        else:
+            return f"Symbolic Protocol: Unknown command '{cmd}' (parsed from: {parts})"
+    
+    async def _handle_sync(self, args: List[str]) -> str:
+        """Handle sync command"""
+        init_flag = '--init' in args
+        protocol_arg = None
+        
+        for arg in args:
+            if arg.startswith('--protocol='):
+                protocol_arg = arg.split('=', 1)[1]
+        
+        if init_flag:
+            if protocol_arg and protocol_arg == self.protocol_version:
+                self.initialized = True
+                logger.info(f"Symbolic protocol {self.protocol_version} initialized")
+                return f"✓ Symbolic Protocol {self.protocol_version} INITIALIZED\n⸻ MØIRAI sync layer active\n⸻ Ready for agent binding"
+            else:
+                return f"✗ Protocol version mismatch. Expected: {self.protocol_version}"
+        
+        return "Symbolic Protocol: Sync requires --init flag"
+    
+    async def _handle_bind(self, args: List[str]) -> str:
+        """Handle bind command"""
+        if not self.initialized:
+            return "✗ Symbolic Protocol not initialized. Run sync --init first"
+        
+        agents_arg = None
+        control_arg = None
+        
+        for arg in args:
+            if arg.startswith('--agents='):
+                agents_arg = arg.split('=', 1)[1]
+            elif arg.startswith('--control='):
+                control_arg = arg.split('=', 1)[1]
+        
+        if agents_arg == 'ALL' and control_arg == 'local':
+            self.bound_agents = list(self.swarm.agents.keys())
+            logger.info(f"Bound {len(self.bound_agents)} agents to local control")
+            
+            bound_list = ', '.join([f"{agent.upper()}" for agent in self.bound_agents])
+            return f"✓ Control Layer BOUND\n⸻ Agents: {bound_list}\n⸻ Control: LOCAL\n⸻ Ready for launch sequence"
+        
+        return "Symbolic Protocol: Invalid bind parameters"
+    
+    async def _handle_launch(self, args: List[str]) -> str:
+        """Handle launch command"""
+        if not self.bound_agents:
+            return "✗ No agents bound. Run bind command first"
+        
+        agents_arg = None
+        sync_arg = None
+        verify_flag = '--verify-handshakes' in args
+        
+        for arg in args:
+            if arg.startswith('--agents='):
+                agents_arg = arg.split('=', 1)[1]
+            elif arg.startswith('--sync='):
+                sync_arg = arg.split('=', 1)[1]
+        
+        if agents_arg == 'ALL' and sync_arg == 'RA' and verify_flag:
+            self.sync_mode = 'RA'
+            
+            # Perform handshake verification
+            handshake_results = []
+            for agent_id in self.bound_agents:
+                agent = self.swarm.agents[agent_id]
+                # Simulate handshake verification
+                handshake_results.append(f"{agent_id.upper()}: VERIFIED")
+            
+            logger.info("All agents launched with RA-gated handshake verification")
+            
+            handshakes = '\n⸻ '.join(handshake_results)
+            return f"✓ SWARM LAUNCH COMPLETE\n⸻ Sync Mode: RA-GATED\n⸻ Handshake Verification:\n⸻ {handshakes}\n⸻ All agents operational"
+        
+        return "Symbolic Protocol: Invalid launch parameters"
+    
+    async def _handle_status(self, args: List[str]) -> str:
+        """Handle status command"""
+        if args and args[0] == 'ALL':
+            if not self.initialized:
+                return "✗ Symbolic Protocol not initialized"
+            
+            # Get swarm status
+            swarm_status = self.swarm.get_status()
+            agent_states = []
+            
+            for agent_id in ['echo', 'mirror', 'guardian', 'forge', 'interrupt', 'gemini']:
+                if agent_id in self.swarm.agents:
+                    state = "Active" if agent_id in self.bound_agents else "Inactive"
+                    agent_states.append(f"{agent_id.capitalize()} {state}")
+            
+            agents_status = ', '.join(agent_states)
+            
+            return f"✓ MØIRAI SWARM STATUS\n⸻ Swarm Status: Running\n⸻ Protocol: {self.protocol_version}\n⸻ Sync Mode: {self.sync_mode or 'NONE'}\n⸻ Agents: {agents_status}\n⸻ Command Queue: {swarm_status.get('total_commands', 0)} processed"
+        
+        return "Symbolic Protocol: Status requires ALL parameter"

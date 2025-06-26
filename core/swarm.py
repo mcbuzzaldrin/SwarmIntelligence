@@ -14,6 +14,7 @@ from agents.guardian_agent import GuardianAgent
 from agents.forge_agent import ForgeAgent
 from agents.interrupt_agent import InterruptAgent
 from agents.gemini_agent import GeminiAgent
+from core.symbolic_protocol import SymbolicProtocol
 from core.message_queue import MessageQueue
 from validation.ra_gates import RAGateValidator
 from analysis.sentiment import SentimentAnalyzer
@@ -40,6 +41,7 @@ class AgentSwarm:
         self.validator = RAGateValidator()
         self.sentiment_analyzer = SentimentAnalyzer()
         self.running = False
+        self.symbolic_protocol = SymbolicProtocol(self)
         self._initialize_agents()
     
     def _initialize_agents(self):
@@ -107,13 +109,15 @@ class AgentSwarm:
             # Determine target agent from command
             target_agent = self._route_command(parsed_command)
             
-            if target_agent not in self.agents:
+            # Handle symbolic protocol commands
+            if target_agent == 'symbolic':
+                response = await self.symbolic_protocol.execute_symbolic_command(parsed_command)
+            elif target_agent not in self.agents:
                 raise ValueError(f"Unknown agent: {target_agent}")
-            
-            agent = self.agents[target_agent]
-            
-            # Execute command
-            response = await agent.execute_command(parsed_command)
+            else:
+                agent = self.agents[target_agent]
+                # Execute command
+                response = await agent.execute_command(parsed_command)
             
             # Validate response
             validation_passed = await self.validator.validate(response, parsed_command)
@@ -153,6 +157,10 @@ class AgentSwarm:
         action = parsed_command.get('action', '').lower()
         target = parsed_command.get('target', '').lower()
         
+        # Check for swarm-level symbolic commands first
+        if command_type == 'agent' and target in ['symbolic', 'swarm']:
+            return 'symbolic'
+        
         # Primary routing: Use explicit target if available
         if target and target in self.agents:
             return target
@@ -167,11 +175,17 @@ class AgentSwarm:
                     return agent_name
         
         elif command_type == 'agent':
-            # $agent routing
-            agent_name = parsed_command.get('content', '').split()[0] if parsed_command.get('content') else ''
+            # $agent routing - check for swarm commands first
+            content = parsed_command.get('content', '')
+            if content.startswith('status ') or content == 'status':
+                return 'symbolic'
+            
+            agent_name = content.split()[0] if content else ''
             if agent_name.startswith('$'):
                 agent_name = agent_name[1:].lower()
-                if agent_name in self.agents:
+                if agent_name in ['symbolic', 'swarm', 'status']:
+                    return 'symbolic'
+                elif agent_name in self.agents:
                     return agent_name
         
         elif command_type == 'command':
