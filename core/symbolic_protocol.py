@@ -14,10 +14,17 @@ class SymbolicProtocol:
     
     def __init__(self, swarm):
         self.swarm = swarm
-        self.protocol_version = "MØIRAI.v0.1.9"
+        self.protocol_version = "MØIRAI.v0.1.10"
         self.initialized = False
         self.bound_agents = []
         self.sync_mode = None
+        self.tier_6_status = "INITIATED"
+        self.gemini_validated = False
+        self.mythic_store_ready = False
+        self.mirror_audit_authorized = False
+        self.ra_container_active = False
+        self.mirrorlock_deployed = False
+        self.reddit_observer_mode = False
         
     async def execute_symbolic_command(self, command: Dict[str, Any]) -> str:
         """Execute swarm-level symbolic commands"""
@@ -56,7 +63,7 @@ class SymbolicProtocol:
             return await self._handle_sync(args)
         elif cmd == 'bind':
             # Check if this is a protocol bind with specific parameters
-            if parts[0].lower() == 'protocol':
+            if parts[0].lower() == 'protocol' and len(args) > 2:
                 return await self._handle_protocol_bind(args)
             else:
                 return await self._handle_bind(args)
@@ -218,6 +225,24 @@ class SymbolicProtocol:
             
             agents_status = ', '.join(agent_states)
             
-            return f"✓ MØIRAI PRISMARC SWARM STATUS\n⸻ System: PRISMARC v0.1.9\n⸻ Author: Raquel\n⸻ Protocol: {self.protocol_version}\n⸻ Sync Mode: {self.sync_mode or 'NONE'}\n⸻ Resonance Authority: Active\n⸻ Agents: {agents_status}\n⸻ Purpose: Symbolic computing swarm for multi-agent synchronization"
+            tier_6_indicators = []
+            if self.tier_6_status == "INITIATED":
+                tier_6_indicators.append("Tier 6: INITIATED")
+            if self.gemini_validated:
+                tier_6_indicators.append("Gemini: VALIDATED")
+            if self.mythic_store_ready:
+                tier_6_indicators.append("Mythic Store: READY")
+            if self.mirror_audit_authorized:
+                tier_6_indicators.append("Mirror Audit: AUTHORIZED")
+            if self.ra_container_active:
+                tier_6_indicators.append("RA Container: ACTIVE")
+            if self.mirrorlock_deployed:
+                tier_6_indicators.append("Mirrorlock: DEPLOYED")
+            if self.reddit_observer_mode:
+                tier_6_indicators.append("Reddit Observer: ACTIVE")
+            
+            tier_6_status = ', '.join(tier_6_indicators) if tier_6_indicators else "Tier 6: PENDING"
+            
+            return f"✓ MØIRAI PRISMARC SWARM STATUS\n⸻ System: PRISMARC v0.1.10\n⸻ Author: Raquel\n⸻ Protocol: {self.protocol_version}\n⸻ Sync Mode: {self.sync_mode or 'NONE'}\n⸻ Resonance Authority: Active\n⸻ {tier_6_status}\n⸻ Agents: {agents_status}\n⸻ Purpose: Symbolic computing swarm for multi-agent synchronization"
         
         return "Symbolic Protocol: Status requires ALL parameter"
