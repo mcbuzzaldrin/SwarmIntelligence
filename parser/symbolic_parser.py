@@ -112,7 +112,7 @@ class SymbolicParser:
                 content = parts[1] if len(parts) > 1 else ''
                 
                 # Check for swarm-level commands
-                if agent_name in ['symbolic', 'swarm'] or content.startswith('ALL'):
+                if agent_name in ['symbolic', 'swarm', 'protocol'] or content.startswith('ALL'):
                     return {
                         'type': 'agent',
                         'action': 'direct',

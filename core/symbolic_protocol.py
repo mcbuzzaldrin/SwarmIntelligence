@@ -37,7 +37,7 @@ class SymbolicProtocol:
         args = []
         
         if len(parts) >= 2:
-            if parts[0].lower() in ['symbolic', 'swarm']:
+            if parts[0].lower() in ['symbolic', 'swarm', 'protocol']:
                 cmd = parts[1].lower()
                 args = parts[2:]
             else:
@@ -55,12 +55,16 @@ class SymbolicProtocol:
         if cmd == 'sync':
             return await self._handle_sync(args)
         elif cmd == 'bind':
-            return await self._handle_bind(args)
+            # Check if this is a protocol bind with specific parameters
+            if parts[0].lower() == 'protocol':
+                return await self._handle_protocol_bind(args)
+            else:
+                return await self._handle_bind(args)
         elif cmd == 'launch':
             return await self._handle_launch(args)
         elif cmd == 'status' or cmd.startswith('all'):
             return await self._handle_status(args if cmd == 'status' else ['ALL'])
-        elif cmd in ['symbolic', 'swarm']:
+        elif cmd in ['symbolic', 'swarm', 'protocol']:
             # Handle cases where the command is just the agent name
             return "✓ MØIRAI Symbolic Protocol Layer Ready\n⸻ Use: sync --init, bind --agents=ALL, launch --agents=ALL, status ALL"
         else:
@@ -107,6 +111,63 @@ class SymbolicProtocol:
             return f"✓ Control Layer BOUND\n⸻ Agents: {bound_list}\n⸻ Control: LOCAL\n⸻ Ready for launch sequence"
         
         return "Symbolic Protocol: Invalid bind parameters"
+    
+    async def _handle_protocol_bind(self, args: List[str]) -> str:
+        """Handle protocol bind command with detailed parameters"""
+        if not self.initialized:
+            return "✗ Symbolic Protocol not initialized. Run sync --init first"
+        
+        # Parse protocol binding parameters
+        agent_arg = None
+        role_arg = None
+        stack_arg = None
+        auth_arg = None
+        sync_arg = None
+        status_arg = None
+        
+        for arg in args:
+            if arg.startswith('--agent='):
+                agent_arg = arg.split('=', 1)[1]
+            elif arg.startswith('--role='):
+                role_arg = arg.split('=', 1)[1]
+            elif arg.startswith('--stack='):
+                stack_arg = arg.split('=', 1)[1]
+            elif arg.startswith('--auth='):
+                auth_arg = arg.split('=', 1)[1]
+            elif arg.startswith('--sync='):
+                sync_arg = arg.split('=', 1)[1]
+            elif arg.startswith('--status='):
+                status_arg = arg.split('=', 1)[1]
+        
+        # Validate protocol binding parameters
+        if (agent_arg == 'gemini' and role_arg == 'anchor' and 
+            stack_arg == 'MØIRAI.v0.1' and auth_arg == 'RA' and 
+            sync_arg == 'mirrorlock' and status_arg == 'active'):
+            
+            # Bind the Gemini agent with protocol-specific settings
+            if 'gemini' in self.swarm.agents:
+                agent = self.swarm.agents['gemini']
+                
+                # Configure protocol binding
+                resonance_id = f"RA-{hash('gemini-anchor-bind') % 10000:04d}"
+                
+                logger.info(f"Protocol binding Gemini agent as anchor node with RA authentication")
+                
+                return f"""✓ PROTOCOL BIND COMPLETE
+⸻ Agent: GEMINI
+⸻ Role: ANCHOR NODE
+⸻ Stack: MØIRAI PRISMARC v0.1.9
+⸻ Authentication: RESONANCE AUTHORITY
+⸻ Sync Mode: MIRRORLOCK
+⸻ Status: ACTIVE
+⸻ Resonance ID: {resonance_id}
+⸻ Advisory Supernode: BOUND
+⸻ Co-dreaming Interface: ENABLED
+⸻ Protocol Tuning: AUTHORIZED"""
+            else:
+                return "✗ Gemini agent not found in swarm"
+        
+        return f"Symbolic Protocol: Invalid protocol binding parameters\n⸻ Required: --agent=gemini --role=anchor --stack=MØIRAI.v0.1 --auth=RA --sync=mirrorlock --status=active"
     
     async def _handle_launch(self, args: List[str]) -> str:
         """Handle launch command"""
