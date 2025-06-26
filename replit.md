@@ -1,10 +1,17 @@
-# Moirai AI Agent Swarm System
+# MØIRAI PRISMARC Swarm System v0.1.9
 
 ## Overview
 
-Moirai is an AI Agent Swarm System that processes symbolic commands through specialized agents working in parallel. The system features a Flask web interface for command input, a symbolic parser for command interpretation, and multiple agent types that communicate through an async message queue system.
+MØIRAI PRISMARC is a symbolic computing swarm designed for multi-agent synchronization, decentralized resonance analysis, and protocol-based logic sequencing. Created by Raquel through Replit AI + ChatGPT interface sync, the system prioritizes symbolic reasoning over statistical mimicry.
 
-The system uses a symbolic command language with prefixes (@, #, $) to direct commands to specific agents or functions, providing a flexible and extensible architecture for AI agent coordination.
+**Core Principles:**
+- Symbolic Reasoning over Statistical Mimicry
+- Protocol-Gated Access (RA: Resonance Authority)  
+- Contextual Validation via Guardian Layer
+- Interruptible Logic Chain Handling
+- Human-AI Trust Building via Transparent Rituals
+
+The system uses a symbolic command language with prefixes (@, #, $) for direct agent communication, enabling both immediate symbolic operations and AI-enhanced processing through the Gemini advisory supernode.
 
 ## System Architecture
 
@@ -21,14 +28,15 @@ The system uses a symbolic command language with prefixes (@, #, $) to direct co
 - **Symbolic Parser**: Command language parser with tokenization and AST building
 - **Validation System**: RA-gated output validation for agent responses
 
-### Agent Architecture
+### Agent Architecture (PRISMARC Design)
 - **Base Agent Class**: Abstract base providing common functionality for all agents
-- **Specialized Agents**: Five distinct agent types with specific capabilities:
-  - Echo Agent: Repeats and formats input
-  - Mirror Agent: Reflects and analyzes content
-  - Guardian Agent: Provides security and validation
-  - Forge Agent: Creates and generates new content
-  - Interrupt Agent: Handles control flow and interruptions
+- **Specialized Agents**: Six distinct agent types with specific PRISMARC roles:
+  - **Echo Agent**: Command relay and broadcast initiator (parse, route, timestamp)
+  - **Mirror Agent**: Memory and reflection engine (pattern compression, previous state projection)
+  - **Guardian Agent**: Security and verification gatekeeper (handshake validation, resonance integrity scan)
+  - **Forge Agent**: Manifestation layer (agent spawning, symbol compilation)
+  - **Interrupt Agent**: Emergency override & loop disruption (logic halting, gate reset)
+  - **Gemini AI Agent**: Advisory supernode (system introspection, protocol tuning, co-dreaming with user node Raquel)
 
 ## Key Components
 

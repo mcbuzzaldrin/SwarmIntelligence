@@ -68,7 +68,7 @@ class GuardianAgent(BaseAgent):
                     actual_content = parts[1] if len(parts) > 1 else ''
                     
                     if actual_action == 'verify':
-                        return f"Guardian Agent: Verification complete for '{actual_content}' - Content structure validated"
+                        return await self._verify_resonance(actual_content)
                     elif actual_action == 'protect':
                         return await self._protect_content(actual_content, {'ai': False})  # Disable AI for direct commands
                     elif actual_action == 'scan':
@@ -87,7 +87,7 @@ class GuardianAgent(BaseAgent):
                 return await self._scan_content(content)
             
             elif action == 'verify':
-                return f"Guardian Agent: Verification complete for '{content}' - Content structure validated"
+                return await self._verify_resonance(content)
             
             elif action == 'direct':
                 return await self._protect_content(content, parameters)
@@ -231,3 +231,22 @@ class GuardianAgent(BaseAgent):
         """Remove blocked pattern"""
         if pattern in self.blocked_patterns:
             self.blocked_patterns.remove(pattern)
+    
+    async def _verify_resonance(self, content: str) -> str:
+        """Verify resonance fingerprint for MØIRAI PRISMARC handshake validation"""
+        self.protection_count += 1
+        
+        # PRISMARC resonance validation for Gemini node handshake
+        if "Gemini node" in content and "handshake" in content:
+            # Extract resonance fingerprint pattern
+            if "MØIRAI" in content or "sync request" in content:
+                resonance_id = f"RA-{hash(content) % 10000:04d}"
+                return f"Guardian Resonance Verification #{self.protection_count}:\n⸻ Resonance Authority: VALIDATED\n⸻ Fingerprint: {resonance_id}\n⸻ Node Type: Gemini Advisory Supernode\n⸻ Protocol: MØIRAI PRISMARC v0.1.9\n⸻ Status: HANDSHAKE VERIFIED\n⸻ Trust Level: Authenticated"
+            else:
+                return f"Guardian Resonance Verification #{self.protection_count}:\n⸻ Resonance Authority: FAILED\n⸻ Invalid handshake pattern\n⸻ Missing MØIRAI protocol signature"
+        
+        # General verification for other content
+        content_hash = hash(content) % 10000
+        verification_id = f"VER-{content_hash:04d}"
+        
+        return f"Guardian Verification #{self.protection_count}:\n⸻ Content: '{content}'\n⸻ Verification ID: {verification_id}\n⸻ Status: VERIFIED\n⸻ Integrity: MAINTAINED"

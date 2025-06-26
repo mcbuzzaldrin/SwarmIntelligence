@@ -14,7 +14,7 @@ class SymbolicProtocol:
     
     def __init__(self, swarm):
         self.swarm = swarm
-        self.protocol_version = "MØIRAI.v0.1"
+        self.protocol_version = "MØIRAI.v0.1.9"
         self.initialized = False
         self.bound_agents = []
         self.sync_mode = None
@@ -157,6 +157,6 @@ class SymbolicProtocol:
             
             agents_status = ', '.join(agent_states)
             
-            return f"✓ MØIRAI SWARM STATUS\n⸻ Swarm Status: Running\n⸻ Protocol: {self.protocol_version}\n⸻ Sync Mode: {self.sync_mode or 'NONE'}\n⸻ Agents: {agents_status}\n⸻ Command Queue: {swarm_status.get('total_commands', 0)} processed"
+            return f"✓ MØIRAI PRISMARC SWARM STATUS\n⸻ System: PRISMARC v0.1.9\n⸻ Author: Raquel\n⸻ Protocol: {self.protocol_version}\n⸻ Sync Mode: {self.sync_mode or 'NONE'}\n⸻ Resonance Authority: Active\n⸻ Agents: {agents_status}\n⸻ Purpose: Symbolic computing swarm for multi-agent synchronization"
         
         return "Symbolic Protocol: Status requires ALL parameter"
