@@ -14,6 +14,7 @@ from agents.guardian_agent import GuardianAgent
 from agents.forge_agent import ForgeAgent
 from agents.interrupt_agent import InterruptAgent
 from agents.gemini_agent import GeminiAgent
+from agents.openai_agent import OpenAIAgent
 from core.symbolic_protocol import SymbolicProtocol
 from core.message_queue import MessageQueue
 from validation.ra_gates import RAGateValidator
@@ -55,7 +56,8 @@ class AgentSwarm:
             ('guardian', GuardianAgent),
             ('forge', ForgeAgent),
             ('interrupt', InterruptAgent),
-            ('gemini', GeminiAgent)
+            ('gemini', GeminiAgent),
+            ('openai', OpenAIAgent)
         ]
         
         for agent_id, agent_class in agents_config:
