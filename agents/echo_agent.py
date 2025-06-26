@@ -1,21 +1,25 @@
 """
-Echo Agent
-Repeats input with optional modifications and formatting
+Echo Agent (🜚)
+Translates glyph resonance into symbolic instruction and real-world logic
+MØIRAI Top Language layer - "10-second felt sense" legibility
 """
 
 from typing import Dict, Any, Optional
 from core.agent_base import BaseAgent, AgentMessage
+from core.language_stack import LanguageStack
 from services.gemini_service import gemini_service
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
 class EchoAgent(BaseAgent):
-    """Agent that echoes messages with optional modifications"""
+    """Agent that translates glyph resonance into symbolic instruction (🜚)"""
     
     def __init__(self, agent_id: str, message_queue):
         super().__init__(agent_id, message_queue)
         self.echo_count = 0
+        self.language_stack = LanguageStack()
+        self.glyph = '🜚'
     
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process incoming message"""
