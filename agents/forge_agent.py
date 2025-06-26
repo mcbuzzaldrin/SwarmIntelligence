@@ -8,6 +8,7 @@ import random
 from typing import Dict, Any, Optional, List
 from datetime import datetime
 from core.agent_base import BaseAgent, AgentMessage
+from services.gemini_service import gemini_service
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -89,10 +90,18 @@ class ForgeAgent(BaseAgent):
         self.creation_count += 1
         
         creation_type = parameters.get('type', 'enhanced')
+        use_ai = parameters.get('ai', True)
         
         if not content.strip():
             content = f"Auto-generated content #{self.creation_count}"
         
+        # Check if AI generation is requested and available
+        if use_ai and gemini_service.is_available():
+            content_type = parameters.get('content_type', 'text')
+            ai_generated = await gemini_service.generate_creative_content(content, content_type)
+            return f"Forge Creation #{self.creation_count} (AI-Generated):\n\n{ai_generated}"
+        
+        # Fall back to basic content creation
         if creation_type == 'enhanced':
             return await self._enhance_content(content, parameters)
         elif creation_type == 'structured':

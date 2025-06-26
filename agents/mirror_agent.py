@@ -5,6 +5,7 @@ Reflects and analyzes input, providing insights and reversals
 
 from typing import Dict, Any, Optional
 from core.agent_base import BaseAgent, AgentMessage
+from services.gemini_service import gemini_service
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -72,22 +73,36 @@ class MirrorAgent(BaseAgent):
         if not content.strip():
             return f"Mirror Agent: Nothing to reflect (#{self.reflection_count})"
         
-        # Basic reflection analysis
-        analysis = await self._analyze_content(content)
-        reversed_content = await self._reverse_content(content)
-        
+        # Check if AI reflection is requested
+        use_ai = parameters.get('ai', True)
         reflection_type = parameters.get('type', 'full')
         
-        if reflection_type == 'reverse':
-            return reversed_content
-        elif reflection_type == 'analyze':
-            return analysis
+        if use_ai and gemini_service.is_available():
+            # Use AI-powered reflection
+            ai_reflection_type = parameters.get('ai_type', 'deep')
+            ai_reflection = await gemini_service.smart_reflection(content, ai_reflection_type)
+            
+            # Also get basic analysis for comparison
+            basic_analysis = await self._analyze_content(content)
+            
+            return f"Mirror Reflection #{self.reflection_count} (AI-Enhanced):\n\n" \
+                   f"{ai_reflection}\n\n" \
+                   f"Basic Analysis: {basic_analysis}"
         else:
-            # Full reflection
-            return f"Mirror Reflection #{self.reflection_count}:\n" \
-                   f"Original: {content}\n" \
-                   f"Reversed: {reversed_content}\n" \
-                   f"Analysis: {analysis}"
+            # Use basic reflection analysis
+            analysis = await self._analyze_content(content)
+            reversed_content = await self._reverse_content(content)
+            
+            if reflection_type == 'reverse':
+                return reversed_content
+            elif reflection_type == 'analyze':
+                return analysis
+            else:
+                # Full reflection
+                return f"Mirror Reflection #{self.reflection_count}:\n" \
+                       f"Original: {content}\n" \
+                       f"Reversed: {reversed_content}\n" \
+                       f"Analysis: {analysis}"
     
     async def _analyze_content(self, content: str) -> str:
         """Analyze content characteristics"""

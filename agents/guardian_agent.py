@@ -6,6 +6,7 @@ Provides protection, validation, and security functions
 import re
 from typing import Dict, Any, Optional, List
 from core.agent_base import BaseAgent, AgentMessage
+from services.gemini_service import gemini_service
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -85,8 +86,14 @@ class GuardianAgent(BaseAgent):
         
         # Scan for sensitive patterns
         threats = await self._scan_for_threats(content)
+        use_ai = parameters.get('ai', True)
         
-        # Apply protection based on threat level
+        # Enhanced AI analysis if available
+        if use_ai and gemini_service.is_available():
+            ai_analysis = await gemini_service.enhance_security_analysis(content, threats)
+            return f"Guardian Protection #{self.protection_count}:\n\n{ai_analysis}"
+        
+        # Apply basic protection based on threat level
         if threats:
             protection_level = parameters.get('level', 'medium')
             

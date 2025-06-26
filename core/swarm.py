@@ -13,6 +13,7 @@ from agents.mirror_agent import MirrorAgent
 from agents.guardian_agent import GuardianAgent
 from agents.forge_agent import ForgeAgent
 from agents.interrupt_agent import InterruptAgent
+from agents.gemini_agent import GeminiAgent
 from core.message_queue import MessageQueue
 from validation.ra_gates import RAGateValidator
 from analysis.sentiment import SentimentAnalyzer
@@ -51,7 +52,8 @@ class AgentSwarm:
             ('mirror', MirrorAgent),
             ('guardian', GuardianAgent),
             ('forge', ForgeAgent),
-            ('interrupt', InterruptAgent)
+            ('interrupt', InterruptAgent),
+            ('gemini', GeminiAgent)
         ]
         
         for agent_id, agent_class in agents_config:
@@ -161,6 +163,8 @@ class AgentSwarm:
             return 'forge'
         elif command_type == 'interrupt' or action == 'stop':
             return 'interrupt'
+        elif command_type == 'gemini' or action in ['query', 'analyze', 'generate', 'chat']:
+            return 'gemini'
         else:
             # Default to echo for unknown commands
             return 'echo'

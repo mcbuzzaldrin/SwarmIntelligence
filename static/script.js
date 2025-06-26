@@ -425,10 +425,13 @@ class MoiraiSwarmInterface {
     
     loadExamples() {
         const examples = [
-            { command: '@echo Hello World', description: 'Simple echo command' },
-            { command: '#reflect "What is the meaning of life?"', description: 'Mirror agent reflection' },
-            { command: '$guardian scan "Check this content"', description: 'Direct guardian scan' },
-            { command: '@forge create type=json', description: 'Forge JSON creation' },
+            { command: '@echo Hello World ai=true style=friendly', description: 'AI-enhanced echo' },
+            { command: '#reflect "What is AI?" ai_type=philosophical', description: 'AI-powered philosophical reflection' },
+            { command: '@gemini "Explain quantum computing"', description: 'Direct Gemini AI query' },
+            { command: '$forge create "Write a poem about space" ai=true', description: 'AI content generation' },
+            { command: '#query "What are the benefits of renewable energy?"', description: 'AI analysis and insights' },
+            { command: '$guardian protect "sensitive data" ai=true', description: 'AI-enhanced security scan' },
+            { command: '@gemini generate type=story "A robot learns to feel"', description: 'AI story generation' },
             { command: '#stop emergency', description: 'Emergency interrupt' }
         ];
         

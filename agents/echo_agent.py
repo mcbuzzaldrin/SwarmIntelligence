@@ -5,6 +5,7 @@ Repeats input with optional modifications and formatting
 
 from typing import Dict, Any, Optional
 from core.agent_base import BaseAgent, AgentMessage
+from services.gemini_service import gemini_service
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -62,6 +63,14 @@ class EchoAgent(BaseAgent):
     async def _echo_content(self, content: str, parameters: Dict[str, Any]) -> str:
         """Echo content with optional modifications"""
         self.echo_count += 1
+        
+        # Check if AI enhancement is requested
+        use_ai = parameters.get('ai', False)
+        
+        if use_ai and gemini_service.is_available():
+            # Use AI enhancement
+            enhanced_result = await gemini_service.enhance_echo_response(content, parameters)
+            return f"[Echo #{self.echo_count}] {enhanced_result}"
         
         # Apply transformations based on parameters
         result = content
