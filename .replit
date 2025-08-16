@@ -21,8 +21,11 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python main.py"
+args = "LOG_LEVEL=DEBUG LOG_TO_FILE=true LOG_FILE_PATH=moirai_audit_session.log python main.py"
 waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
 
 [[ports]]
 localPort = 5000
