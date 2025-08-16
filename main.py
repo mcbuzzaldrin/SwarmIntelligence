@@ -29,8 +29,4 @@ async def main():
         sys.exit(1)
 
 if __name__ == "__main__":
-    # Ensure event loop compatibility
-    if sys.platform.startswith('win'):
-        asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
-    
     asyncio.run(main())

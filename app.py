@@ -126,4 +126,29 @@ def create_app():
             logger.error(f"Error triggering dream cycle: {e}")
             return jsonify({'error': str(e)}), 500
     
+    @app.route('/api/autonomous/status')
+    def get_autonomous_status():
+        """Get autonomous engine status"""
+        try:
+            status = swarm.autonomous_engine.get_autonomous_status()
+            return jsonify(status), 200
+        except Exception as e:
+            logger.error(f"Error getting autonomous status: {e}")
+            return jsonify({'error': str(e)}), 500
+    
+    @app.route('/api/autonomous/dreams/trigger', methods=['POST'])
+    def trigger_autonomous_dreams():
+        """Manually trigger autonomous dream cycles"""
+        try:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                loop.run_until_complete(swarm.autonomous_engine._trigger_autonomous_dreams())
+                return jsonify({'status': 'triggered', 'result': 'Dreams initiated autonomously'}), 200
+            finally:
+                loop.close()
+        except Exception as e:
+            logger.error(f"Error triggering autonomous dreams: {e}")
+            return jsonify({'error': str(e)}), 500
+    
     return app

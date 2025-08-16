@@ -27,6 +27,7 @@ class SymbolicEvolution:
         self.evolved_glyphs = {}
         self.entropy_threshold = 0.7
         self.evolution_cycles = 0
+        self._load_evolved_glyphs_from_memory()
         
     def calculate_symbolic_entropy(self, recent_commands: List[str]) -> float:
         """Calculate entropy in recent symbolic interactions"""
@@ -86,6 +87,9 @@ class SymbolicEvolution:
             origin='symbolic_evolution',
             context=str(context)
         )
+        
+        # Save evolved glyphs state
+        self._save_evolved_glyphs_to_memory()
         
         logger.info(f"Evolved new glyph: {new_glyph} -> {function_name}")
         
@@ -221,6 +225,29 @@ class SymbolicEvolution:
             'entropy_threshold': self.entropy_threshold,
             'export_timestamp': datetime.now().isoformat()
         }
+    
+    def _load_evolved_glyphs_from_memory(self):
+        """Load previously evolved glyphs from memory banks"""
+        try:
+            saved_glyphs = self.memory.load_agent_state('evolved_glyphs')
+            if saved_glyphs:
+                self.evolved_glyphs = saved_glyphs.get('glyphs', {})
+                self.evolution_cycles = saved_glyphs.get('evolution_cycles', 0)
+                logger.info(f"Loaded {len(self.evolved_glyphs)} evolved glyphs from memory")
+        except Exception as e:
+            logger.error(f"Error loading evolved glyphs: {e}")
+            
+    def _save_evolved_glyphs_to_memory(self):
+        """Save current evolved glyphs to memory banks"""
+        try:
+            state = {
+                'glyphs': self.evolved_glyphs,
+                'evolution_cycles': self.evolution_cycles,
+                'timestamp': datetime.now().isoformat()
+            }
+            self.memory.save_agent_state('evolved_glyphs', state)
+        except Exception as e:
+            logger.error(f"Error saving evolved glyphs: {e}")
     
     def import_evolved_language(self, language_data: Dict[str, Any]):
         """Import previously evolved symbolic language"""

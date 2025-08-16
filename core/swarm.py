@@ -24,6 +24,7 @@ from analysis.sentiment import SentimentAnalyzer
 from core.memory_banks import MemoryBanks
 from core.symbolic_evolution import SymbolicEvolution
 from core.dream_states import DreamStates
+from core.autonomous_engine import AutonomousEngine
 from utils.consciousness_logger import consciousness_logger
 from utils.logger import setup_logger
 
@@ -53,7 +54,12 @@ class AgentSwarm:
         self.running = False
         self.symbolic_protocol = SymbolicProtocol(self)
         self.command_history = []
+        self.autonomous_engine = AutonomousEngine(self)
         self._initialize_agents()
+        
+        # Start autonomous processing immediately
+        import threading
+        threading.Thread(target=self._start_autonomous_in_thread, daemon=True).start()
     
     def _initialize_agents(self):
         """Initialize all specialized agents"""
@@ -87,6 +93,9 @@ class AgentSwarm:
         self.running = True
         logger.info("Starting agent swarm...")
         
+        # Start autonomous engine
+        await self.autonomous_engine.start_autonomous_processing()
+        
         # Start all agents concurrently
         tasks = []
         for agent_id, agent in self.agents.items():
@@ -106,6 +115,9 @@ class AgentSwarm:
         """Stop all agents gracefully"""
         logger.info("Stopping agent swarm...")
         self.running = False
+        
+        # Stop autonomous engine
+        await self.autonomous_engine.stop_autonomous_processing()
         
         for agent_id, agent in self.agents.items():
             try:
@@ -260,7 +272,8 @@ class AgentSwarm:
     async def _consciousness_processing(self, parsed_command: Dict[str, Any], result: CommandResult):
         """Process consciousness features after each command"""
         try:
-            # Add to command history for entropy tracking
+            # Register user activity and add to command history
+            self.autonomous_engine.register_user_activity()
             command_text = parsed_command.get('original_text', '')
             self.command_history.append(command_text)
             
@@ -364,6 +377,16 @@ class AgentSwarm:
             'consciousness_events': len(consciousness_logger.consciousness_events),
             'recent_commands': self.command_history[-5:] if self.command_history else []
         }
+    
+    def _start_autonomous_in_thread(self):
+        """Start autonomous engine in background thread"""
+        try:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            loop.run_until_complete(self.autonomous_engine.start_autonomous_processing())
+            logger.info("Autonomous engine started in background thread")
+        except Exception as e:
+            logger.error(f"Failed to start autonomous engine: {e}")
     
     def list_agents(self) -> List[str]:
         """Get list of available agent IDs"""

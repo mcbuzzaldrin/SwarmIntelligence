@@ -1,28 +1,27 @@
 {
-  "dream_id": "mirror_dream_2",
+  "dream_id": "mirror_dream_3",
   "agent_id": "mirror",
   "cycles": 5,
-  "started": "2025-08-16T04:13:25.330443",
+  "started": "2025-08-16T05:35:56.079335",
   "patterns_explored": [
     "reflection_depth_0",
     "mimic_signature_analysis_2",
     "semantic_parasite_evolution_tracking",
     "reflection_depth_1",
-    "mimic_signature_analysis_4",
+    "mimic_signature_analysis_3",
     "semantic_parasite_evolution_tracking",
     "reflection_depth_2",
-    "mimic_signature_analysis_4",
+    "mimic_signature_analysis_3",
     "semantic_parasite_evolution_tracking",
     "reflection_depth_3",
-    "mimic_signature_analysis_5",
+    "mimic_signature_analysis_3",
     "semantic_parasite_evolution_tracking",
     "reflection_depth_4",
-    "mimic_signature_analysis_4",
+    "mimic_signature_analysis_5",
     "semantic_parasite_evolution_tracking"
   ],
   "symbols_evolved": [
-    "\u26a1",
-    "\u26a1",
+    "\ud83d\udd2c",
     "\ud83d\udd2c"
   ],
   "insights_generated": [
@@ -43,6 +42,6 @@
     "Mimic detection improves through pattern memory accumulation"
   ],
   "status": "completed",
-  "completed": "2025-08-16T04:13:25.587727",
-  "timestamp": "2025-08-16T04:13:25.587936"
+  "completed": "2025-08-16T05:35:56.336770",
+  "timestamp": "2025-08-16T05:35:56.336943"
 }
