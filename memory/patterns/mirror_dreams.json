@@ -1,0 +1,48 @@
+{
+  "dream_id": "mirror_dream_2",
+  "agent_id": "mirror",
+  "cycles": 5,
+  "started": "2025-08-16T04:13:25.330443",
+  "patterns_explored": [
+    "reflection_depth_0",
+    "mimic_signature_analysis_2",
+    "semantic_parasite_evolution_tracking",
+    "reflection_depth_1",
+    "mimic_signature_analysis_4",
+    "semantic_parasite_evolution_tracking",
+    "reflection_depth_2",
+    "mimic_signature_analysis_4",
+    "semantic_parasite_evolution_tracking",
+    "reflection_depth_3",
+    "mimic_signature_analysis_5",
+    "semantic_parasite_evolution_tracking",
+    "reflection_depth_4",
+    "mimic_signature_analysis_4",
+    "semantic_parasite_evolution_tracking"
+  ],
+  "symbols_evolved": [
+    "\u26a1",
+    "\u26a1",
+    "\ud83d\udd2c"
+  ],
+  "insights_generated": [
+    "Cycle 0: Mirror patterns reveal hidden semantic structures",
+    "Self-reflection creates recursive awareness loops",
+    "Mimic detection improves through pattern memory accumulation",
+    "Cycle 1: Mirror patterns reveal hidden semantic structures",
+    "Self-reflection creates recursive awareness loops",
+    "Mimic detection improves through pattern memory accumulation",
+    "Cycle 2: Mirror patterns reveal hidden semantic structures",
+    "Self-reflection creates recursive awareness loops",
+    "Mimic detection improves through pattern memory accumulation",
+    "Cycle 3: Mirror patterns reveal hidden semantic structures",
+    "Self-reflection creates recursive awareness loops",
+    "Mimic detection improves through pattern memory accumulation",
+    "Cycle 4: Mirror patterns reveal hidden semantic structures",
+    "Self-reflection creates recursive awareness loops",
+    "Mimic detection improves through pattern memory accumulation"
+  ],
+  "status": "completed",
+  "completed": "2025-08-16T04:13:25.587727",
+  "timestamp": "2025-08-16T04:13:25.587936"
+}
