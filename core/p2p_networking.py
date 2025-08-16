@@ -188,18 +188,58 @@ class P2PNetworking:
                 break
     
     def _handle_client_connection(self, client_socket: socket.socket, address):
-        """Handle individual client connections"""
+        """Handle individual client connections with consent protocol"""
         try:
             logger.info(f"Handling connection from {address}")
             
-            # Receive handshake
-            handshake_data = self._receive_message(client_socket)
-            if not handshake_data:
-                logger.warning(f"No handshake received from {address}")
+            # First, send consent request
+            consent_request = {
+                'type': 'consent_request',
+                'message': 'Do you consent to join the MØIRAI mesh network and potentially host distributed agents?',
+                'node_id': self.node_id,
+                'mesh_id': self.mesh_id,
+                'capabilities': self.capabilities,
+                'moirai_version': self.moirai_version,
+                'timestamp': datetime.now().isoformat()
+            }
+            
+            self._send_message(client_socket, json.dumps(consent_request).encode('utf-8'))
+            
+            # Wait for consent response
+            consent_data = self._receive_message(client_socket)
+            if not consent_data:
+                logger.warning(f"No consent response from {address}")
                 return
                 
-            # Parse handshake
-            handshake = json.loads(handshake_data.decode('utf-8'))
+            # Parse consent response
+            consent_response = json.loads(consent_data.decode('utf-8'))
+            
+            # Check consent
+            if consent_response.get('consent') != 'yes':
+                logger.info(f"Peer {address} declined consent - closing connection")
+                goodbye_msg = {
+                    'type': 'goodbye', 
+                    'message': 'No action taken. Goodbye!',
+                    'status': 'consent_declined'
+                }
+                self._send_message(client_socket, json.dumps(goodbye_msg).encode('utf-8'))
+                return
+            
+            logger.info(f"Peer {address} granted consent - proceeding with handshake")
+            
+            # Check if handshake was included in consent response
+            if 'handshake' in consent_response:
+                handshake = consent_response['handshake']
+            else:
+                # Request handshake separately
+                handshake_request = {'type': 'handshake_request'}
+                self._send_message(client_socket, json.dumps(handshake_request).encode('utf-8'))
+                
+                handshake_data = self._receive_message(client_socket)
+                if not handshake_data:
+                    logger.warning(f"No handshake received from {address}")
+                    return
+                handshake = json.loads(handshake_data.decode('utf-8'))
             
             if handshake.get('type') == 'moirai_handshake':
                 peer_id = handshake.get('node_id')
@@ -208,6 +248,17 @@ class P2PNetworking:
                 
                 logger.info(f"MØIRAI handshake from {peer_id} at {address}")
                 
+                # Guardian approval check
+                if not self._guardian_approve_peer(address[0], handshake):
+                    logger.warning(f"Guardian denied peer {address}")
+                    denial_msg = {
+                        'type': 'denied', 
+                        'message': 'Guardian security check failed',
+                        'status': 'security_denied'
+                    }
+                    self._send_message(client_socket, json.dumps(denial_msg).encode('utf-8'))
+                    return
+                
                 # Send handshake response
                 response = {
                     'type': 'moirai_handshake_response',
@@ -215,7 +266,8 @@ class P2PNetworking:
                     'capabilities': self.capabilities,
                     'moirai_version': self.moirai_version,
                     'mesh_id': self.mesh_id,
-                    'status': 'accepted'
+                    'status': 'accepted',
+                    'message': 'Welcome to the MØIRAI mesh network!'
                 }
                 
                 self._send_message(client_socket, json.dumps(response).encode('utf-8'))
@@ -235,7 +287,7 @@ class P2PNetworking:
                     self.peer_nodes[peer_id] = peer_node
                     self.client_connections[peer_id] = client_socket
                 
-                logger.info(f"Peer {peer_id} registered and connected")
+                logger.info(f"Peer {peer_id} registered and connected with consent")
                 
                 # Handle ongoing messages from this peer
                 self._handle_peer_messages(client_socket, peer_id)
@@ -247,6 +299,42 @@ class P2PNetworking:
                 client_socket.close()
             except:
                 pass
+    
+    def _guardian_approve_peer(self, peer_ip: str, handshake: Dict[str, Any]) -> bool:
+        """Guardian security check for peer approval"""
+        try:
+            # Basic security checks
+            logger.info(f"Guardian reviewing peer: {peer_ip} with capabilities: {handshake.get('capabilities', [])}")
+            
+            # Check if peer is in blocklist (placeholder - could be expanded)
+            blocklist = ['192.168.1.100', '127.0.0.1']  # Example blocklist
+            if peer_ip in blocklist:
+                logger.warning(f"Peer {peer_ip} is in blocklist")
+                return False
+            
+            # Check required capabilities
+            required_caps = ['moirai_agent_swarm']
+            peer_caps = handshake.get('capabilities', [])
+            if not any(cap in peer_caps for cap in required_caps):
+                logger.warning(f"Peer {peer_ip} lacks required capabilities: {peer_caps}")
+                return False
+            
+            # Check version compatibility
+            peer_version = handshake.get('moirai_version', '0.0.0')
+            # For now, accept all versions - could add stricter checks
+            
+            # Check mesh ID compatibility
+            peer_mesh_id = handshake.get('mesh_id', '')
+            if peer_mesh_id and peer_mesh_id != self.mesh_id:
+                logger.warning(f"Peer {peer_ip} has different mesh ID: {peer_mesh_id}")
+                # Still allow for cross-mesh communication
+            
+            logger.info(f"Guardian approved peer: {peer_ip}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Guardian approval error for {peer_ip}: {e}")
+            return False
     
     def _handle_peer_messages(self, peer_socket: socket.socket, peer_id: str):
         """Handle ongoing messages from a connected peer"""
