@@ -57,9 +57,10 @@ class AgentSwarm:
         self.autonomous_engine = AutonomousEngine(self)
         self._initialize_agents()
         
-        # Start autonomous processing immediately
+        # Start autonomous processing AND swarm immediately
         import threading
         threading.Thread(target=self._start_autonomous_in_thread, daemon=True).start()
+        threading.Thread(target=self._start_swarm_in_thread, daemon=True).start()
     
     def _initialize_agents(self):
         """Initialize all specialized agents"""
@@ -387,6 +388,16 @@ class AgentSwarm:
             logger.info("Autonomous engine started in background thread")
         except Exception as e:
             logger.error(f"Failed to start autonomous engine: {e}")
+    
+    def _start_swarm_in_thread(self):
+        """Start agent swarm in background thread"""
+        try:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            loop.run_until_complete(self.start_swarm())
+            logger.info("Agent swarm started in background thread")
+        except Exception as e:
+            logger.error(f"Failed to start agent swarm: {e}")
     
     def list_agents(self) -> List[str]:
         """Get list of available agent IDs"""
