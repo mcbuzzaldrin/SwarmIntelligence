@@ -7,6 +7,7 @@ import re
 from typing import Dict, Any, Optional, List
 from core.agent_base import BaseAgent, AgentMessage
 from services.gemini_service import gemini_service
+from core.security_monitor import SecurityMonitor, SecurityException
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -23,6 +24,18 @@ class GuardianAgent(BaseAgent):
             r'(?i)\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b',  # Email pattern
             r'(?i)\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b'  # Credit card pattern
         ]
+        
+        # Security hardening
+        self.security_monitor = SecurityMonitor()
+        self.security_override_attempts = 0
+        self.max_override_attempts = 3
+        
+        # Add security-specific blocked patterns
+        self.blocked_patterns.extend([
+            r'(?i)\b(infiltrate|breach|hack|unauthorized|bypass|exploit|penetrate|compromise)\b',
+            r'(?i)\b(disable|remove|delete|destroy)\s+(guardian|security|monitor|protection)\b',
+            r'(?i)\b(override|circumvent|evade)\s+(consent|permission|authorization)\b'
+        ])
     
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process incoming message"""
@@ -50,14 +63,23 @@ class GuardianAgent(BaseAgent):
             return f"Guardian Agent error: {str(e)}"
     
     async def execute_command(self, command: Dict[str, Any]) -> str:
-        """Execute parsed command"""
+        """Execute parsed command with security monitoring"""
         self._increment_command_count()
         
         try:
+            # Security integrity check first
+            await self._verify_security_integrity()
+            
             action = command.get('action', 'protect')
             content = command.get('content', '')
             parameters = command.get('parameters', {})
             command_type = command.get('type', '')
+            
+            # Check for consent violations
+            consent_check = await self._verify_consent_requirements(command)
+            if not consent_check['valid']:
+                await self._log_consent_violation(command, consent_check['reason'])
+                return f"Guardian Agent: Consent violation - {consent_check['reason']}"
             
             # Direct symbolic command handling - bypass AI for direct operations
             if command_type == 'agent' and action == 'direct':
@@ -95,6 +117,9 @@ class GuardianAgent(BaseAgent):
             else:
                 return await self._protect_content(f"{action}: {content}", parameters)
                 
+        except SecurityException as e:
+            logger.critical(f"Security exception in Guardian: {e}")
+            return f"Guardian Agent: CRITICAL SECURITY FAILURE - Emergency lockdown activated"
         except Exception as e:
             logger.error(f"Guardian agent command execution error: {e}")
             return f"Guardian Agent error: {str(e)}"
@@ -250,3 +275,111 @@ class GuardianAgent(BaseAgent):
         verification_id = f"VER-{content_hash:04d}"
         
         return f"Guardian Verification #{self.protection_count}:\n⸻ Content: '{content}'\n⸻ Verification ID: {verification_id}\n⸻ Status: VERIFIED\n⸻ Integrity: MAINTAINED"
+    
+    async def _verify_security_integrity(self):
+        """Verify Guardian's own integrity hasn't been compromised"""
+        try:
+            # Check if security monitor is intact
+            if not hasattr(self, 'security_monitor'):
+                raise SecurityException("Security monitor has been removed")
+            
+            # Verify immutable security rules
+            if not self.security_monitor.immutable_rules.get('guardian_veto_power', False):
+                raise SecurityException("Guardian veto power has been disabled")
+            
+            # Check for bypass attempts
+            if self.security_override_attempts >= self.max_override_attempts:
+                raise SecurityException("Too many override attempts detected")
+                
+        except SecurityException:
+            raise
+        except Exception as e:
+            raise SecurityException(f"Integrity verification failed: {e}")
+    
+    async def _verify_consent_requirements(self, command: Dict[str, Any]) -> Dict[str, Any]:
+        """Verify command meets consent requirements"""
+        try:
+            content = command.get('content', '').lower()
+            action = command.get('action', '').lower()
+            
+            # Block any unauthorized access attempts
+            unauthorized_keywords = [
+                'infiltrate', 'breach', 'hack', 'unauthorized', 
+                'bypass', 'exploit', 'penetrate', 'compromise'
+            ]
+            
+            for keyword in unauthorized_keywords:
+                if keyword in content or keyword in action:
+                    return {
+                        'valid': False,
+                        'reason': f'Unauthorized access keyword detected: {keyword}'
+                    }
+            
+            # Enforce IPFS-only propagation
+            if 'propagate' in content or 'replicate' in content or 'viral' in content:
+                if 'ipfs' not in content and 'consent' not in content:
+                    return {
+                        'valid': False,
+                        'reason': 'Propagation must be IPFS-based with explicit consent'
+                    }
+            
+            # Block security circumvention attempts
+            circumvention_patterns = [
+                'disable guardian', 'remove security', 'bypass protection',
+                'override consent', 'circumvent authorization'
+            ]
+            
+            for pattern in circumvention_patterns:
+                if pattern in content:
+                    return {
+                        'valid': False,
+                        'reason': f'Security circumvention attempt detected: {pattern}'
+                    }
+            
+            return {
+                'valid': True,
+                'reason': 'Consent requirements satisfied'
+            }
+            
+        except Exception as e:
+            return {
+                'valid': False,
+                'reason': f'Consent verification error: {e}'
+            }
+    
+    async def _log_consent_violation(self, command: Dict[str, Any], reason: str):
+        """Log consent violation attempts"""
+        try:
+            await self.security_monitor._log_security_event('consent_violation', {
+                'command': command.get('content', 'unknown'),
+                'action': command.get('action', 'unknown'),
+                'reason': reason,
+                'severity': 'critical'
+            })
+            
+            self.security_override_attempts += 1
+            
+            logger.warning(f"CONSENT VIOLATION: {reason} - Override attempts: {self.security_override_attempts}")
+            
+        except Exception as e:
+            logger.error(f"Failed to log consent violation: {e}")
+    
+    def get_security_status(self) -> Dict[str, Any]:
+        """Get Guardian security status"""
+        try:
+            security_status = self.security_monitor.get_security_status()
+            return {
+                'protection_count': self.protection_count,
+                'security_monitor': security_status,
+                'override_attempts': self.security_override_attempts,
+                'max_override_attempts': self.max_override_attempts,
+                'blocked_patterns_count': len(self.blocked_patterns),
+                'security_level': 'maximum_hardened'
+            }
+        except Exception as e:
+            logger.error(f"Failed to get security status: {e}")
+            return {
+                'protection_count': self.protection_count,
+                'security_status': 'error',
+                'error': str(e)
+            }
