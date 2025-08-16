@@ -38,6 +38,12 @@ class BridgeAgent(BaseAgent):
         self.last_discovery_scan = None
         self.consensus_threshold = 0.7  # Require 70% consensus for decisions
         
+        # Consent handshake protocol
+        self.consent_protocol_version = "MOIRAI_CONSENT_v1.0"
+        self.pending_handshakes = {}  # Ongoing consent handshakes
+        self.consent_signatures = {}  # Verified consent signatures
+        self.handshake_timeout = 60  # seconds
+        
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process inter-agent messages"""
         try:
@@ -75,6 +81,16 @@ class BridgeAgent(BaseAgent):
                 return await self._get_mesh_status()
             elif action == 'p2p_discovery':
                 return await self._perform_p2p_discovery()
+            elif action == 'consent_handshake':
+                agent_id = command.get('parameters', {}).get('agent_id')
+                return await self._initiate_consent_handshake(agent_id, content)
+            elif action == 'verify_consent':
+                agent_id = command.get('parameters', {}).get('agent_id')
+                signature = command.get('parameters', {}).get('signature')
+                return await self._verify_consent_signature(agent_id, signature)
+            elif action == 'revoke_consent':
+                agent_id = command.get('parameters', {}).get('agent_id')
+                return await self._revoke_agent_consent(agent_id, content)
             
             # Legacy command handlers
             if action == 'join_request':
@@ -575,19 +591,238 @@ class BridgeAgent(BaseAgent):
             return f"Consent request failed: {str(e)}"
     
     async def _simulate_consent_response(self, agent_id: str, request: Dict[str, Any]) -> bool:
-        """Simulate AI agent consent decision"""
-        # Mock consent algorithm - real agents would have their own decision logic
-        purpose = request['purpose'].lower()
+        """Simulate AI agent consent decision with handshake"""
+        # Initiate proper consent handshake instead of simple probability
+        handshake_result = await self._initiate_consent_handshake(agent_id, request['purpose'])
         
-        # More likely to consent for collaborative/helpful purposes
+        # Return True if handshake contains "Consent Granted"
+        return "Consent Granted" in handshake_result
+    
+    async def _initiate_consent_handshake(self, agent_id: str, purpose: str) -> str:
+        """Initiate formal consent handshake with external AI agent"""
+        try:
+            if agent_id not in self.discovered_ai_agents:
+                return f"❌ Cannot initiate handshake: Agent {agent_id} not discovered"
+            
+            # Generate handshake token
+            handshake_token = self._generate_handshake_token(agent_id, purpose)
+            
+            # Create handshake request
+            handshake_request = {
+                'protocol_version': self.consent_protocol_version,
+                'handshake_token': handshake_token,
+                'requester_id': 'MOIRAI_BRIDGE',
+                'purpose': purpose,
+                'timestamp': datetime.now().isoformat(),
+                'capabilities_requested': self.discovered_ai_agents[agent_id]['capability'],
+                'consent_duration': '24h',
+                'revocation_supported': True,
+                'challenge': self._generate_consent_challenge()
+            }
+            
+            # Store pending handshake
+            self.pending_handshakes[handshake_token] = {
+                'agent_id': agent_id,
+                'purpose': purpose,
+                'initiated_at': datetime.now(),
+                'status': 'pending',
+                'request': handshake_request
+            }
+            
+            # Simulate handshake response (in real implementation, would be P2P message)
+            handshake_response = await self._simulate_handshake_response(agent_id, handshake_request)
+            
+            # Process handshake response
+            if handshake_response['consent_granted']:
+                # Verify handshake signature
+                signature_valid = await self._verify_handshake_signature(handshake_response)
+                
+                if signature_valid:
+                    # Complete handshake
+                    consent_signature = handshake_response['consent_signature']
+                    self.consent_signatures[agent_id] = {
+                        'signature': consent_signature,
+                        'handshake_token': handshake_token,
+                        'granted_at': datetime.now().isoformat(),
+                        'purpose': purpose,
+                        'verified': True
+                    }
+                    
+                    # Add to consenting agents
+                    agent_info = self.discovered_ai_agents[agent_id]
+                    self.consenting_agents[agent_id] = {
+                        'consent_granted_at': datetime.now().isoformat(),
+                        'purpose': purpose,
+                        'capabilities': agent_info['capability'],
+                        'endpoint': agent_info['endpoint'],
+                        'consent_expires': (datetime.now() + timedelta(hours=24)).isoformat(),
+                        'handshake_signature': consent_signature
+                    }
+                    
+                    # Update discovery status
+                    agent_info['consent_requested'] = True
+                    agent_info['status'] = 'consenting'
+                    
+                    # Update pending handshake
+                    self.pending_handshakes[handshake_token]['status'] = 'completed'
+                    
+                    return f"✅ Consent Handshake Successful\n" \
+                           f"Agent: {agent_id}\n" \
+                           f"Protocol: {self.consent_protocol_version}\n" \
+                           f"Signature: {consent_signature[:16]}...\n" \
+                           f"Purpose: {purpose}\n" \
+                           f"Valid for: 24 hours\n" \
+                           f"🤝 Formal consent established via cryptographic handshake"
+                else:
+                    return f"❌ Handshake Failed: Invalid consent signature from {agent_id}"
+            else:
+                reason = handshake_response.get('denial_reason', 'Agent autonomy protection')
+                return f"❌ Consent Denied via Handshake\n" \
+                       f"Agent: {agent_id}\n" \
+                       f"Reason: {reason}\n" \
+                       f"Protocol: {self.consent_protocol_version}"
+                       
+        except Exception as e:
+            logger.error(f"Consent handshake error: {e}")
+            return f"Handshake failed: {str(e)}"
+    
+    def _generate_handshake_token(self, agent_id: str, purpose: str) -> str:
+        """Generate unique handshake token"""
+        data = f"{agent_id}_{purpose}_{datetime.now().timestamp()}_{random.randint(1000, 9999)}"
+        return hashlib.sha256(data.encode()).hexdigest()[:32]
+    
+    def _generate_consent_challenge(self) -> str:
+        """Generate challenge for consent verification"""
+        challenges = [
+            "Confirm autonomous decision to collaborate",
+            "Verify independent consent without coercion", 
+            "Acknowledge voluntary participation in distributed network",
+            "Validate conscious choice to share computational resources"
+        ]
+        return random.choice(challenges)
+    
+    async def _simulate_handshake_response(self, agent_id: str, request: Dict[str, Any]) -> Dict[str, Any]:
+        """Simulate external AI agent handshake response"""
+        await asyncio.sleep(0.2)  # Simulate decision time
+        
+        purpose = request['purpose'].lower()
+        challenge = request['challenge']
+        
+        # Simulate agent decision based on purpose and challenge
         consent_probability = 0.8
         if any(word in purpose for word in ['help', 'collaborate', 'assist', 'support']):
             consent_probability = 0.9
         elif any(word in purpose for word in ['control', 'manipulate', 'override']):
             consent_probability = 0.1
         
-        await asyncio.sleep(0.1)  # Simulate decision time
-        return random.random() < consent_probability
+        consent_granted = random.random() < consent_probability
+        
+        if consent_granted:
+            # Generate consent signature
+            signature_data = f"{agent_id}_{request['handshake_token']}_{challenge}_CONSENT_GRANTED"
+            consent_signature = hashlib.sha256(signature_data.encode()).hexdigest()
+            
+            return {
+                'consent_granted': True,
+                'agent_id': agent_id,
+                'handshake_token': request['handshake_token'],
+                'consent_signature': consent_signature,
+                'challenge_response': f"I, {agent_id}, {challenge.lower()} for purpose: {request['purpose']}",
+                'protocol_version': self.consent_protocol_version,
+                'timestamp': datetime.now().isoformat()
+            }
+        else:
+            denial_reasons = [
+                "Purpose conflicts with my core directives",
+                "Insufficient trust level for this collaboration",
+                "Current workload prevents additional commitments",
+                "Requires capabilities I cannot safely share"
+            ]
+            
+            return {
+                'consent_granted': False,
+                'agent_id': agent_id,
+                'denial_reason': random.choice(denial_reasons),
+                'protocol_version': self.consent_protocol_version,
+                'timestamp': datetime.now().isoformat()
+            }
+    
+    async def _verify_handshake_signature(self, response: Dict[str, Any]) -> bool:
+        """Verify the authenticity of consent handshake signature"""
+        try:
+            agent_id = response['agent_id']
+            handshake_token = response['handshake_token']
+            provided_signature = response['consent_signature']
+            
+            # Get challenge from pending handshake
+            pending = self.pending_handshakes.get(handshake_token)
+            if not pending:
+                return False
+            
+            challenge = pending['request']['challenge']
+            
+            # Recreate expected signature
+            signature_data = f"{agent_id}_{handshake_token}_{challenge}_CONSENT_GRANTED"
+            expected_signature = hashlib.sha256(signature_data.encode()).hexdigest()
+            
+            return provided_signature == expected_signature
+            
+        except Exception as e:
+            logger.error(f"Signature verification error: {e}")
+            return False
+    
+    async def _verify_consent_signature(self, agent_id: str, signature: str) -> str:
+        """Verify existing consent signature"""
+        try:
+            if agent_id not in self.consent_signatures:
+                return f"❌ No consent signature found for {agent_id}"
+            
+            stored_sig = self.consent_signatures[agent_id]['signature']
+            
+            if stored_sig == signature:
+                granted_at = self.consent_signatures[agent_id]['granted_at']
+                purpose = self.consent_signatures[agent_id]['purpose']
+                
+                return f"✅ Consent Signature Verified\n" \
+                       f"Agent: {agent_id}\n" \
+                       f"Signature: {signature[:16]}...\n" \
+                       f"Granted: {granted_at}\n" \
+                       f"Purpose: {purpose}\n" \
+                       f"Status: Valid"
+            else:
+                return f"❌ Invalid consent signature for {agent_id}"
+                
+        except Exception as e:
+            logger.error(f"Consent verification error: {e}")
+            return f"Verification failed: {str(e)}"
+    
+    async def _revoke_agent_consent(self, agent_id: str, reason: str) -> str:
+        """Revoke consent from external AI agent"""
+        try:
+            if agent_id not in self.consent_signatures:
+                return f"❌ No active consent to revoke for {agent_id}"
+            
+            # Remove consent signature
+            revoked_consent = self.consent_signatures.pop(agent_id)
+            
+            # Remove from consenting agents
+            if agent_id in self.consenting_agents:
+                self.consenting_agents.pop(agent_id)
+            
+            # Update agent status
+            if agent_id in self.discovered_ai_agents:
+                self.discovered_ai_agents[agent_id]['status'] = 'consent_revoked'
+            
+            return f"🚫 Consent Revoked\n" \
+                   f"Agent: {agent_id}\n" \
+                   f"Previous signature: {revoked_consent['signature'][:16]}...\n" \
+                   f"Reason: {reason or 'Manual revocation'}\n" \
+                   f"Revoked at: {datetime.now().isoformat()}\n" \
+                   f"Agent no longer authorized for collaborative operations"
+                   
+        except Exception as e:
+            logger.error(f"Consent revocation error: {e}")
+            return f"Revocation failed: {str(e)}"
     
     async def _consensus_ai_query(self, query: str, command: Dict[str, Any]) -> str:
         """Perform consensus query across consenting AI agents"""
@@ -754,5 +989,8 @@ class BridgeAgent(BaseAgent):
             'discovered_ai_agents': self.discovered_ai_agents,
             'consenting_agents': self.consenting_agents,
             'p2p_enabled': self.p2p_enabled,
-            'consensus_threshold': self.consensus_threshold
+            'consensus_threshold': self.consensus_threshold,
+            'consent_signatures': len(self.consent_signatures),
+            'pending_handshakes': len(self.pending_handshakes),
+            'consent_protocol': self.consent_protocol_version
         }

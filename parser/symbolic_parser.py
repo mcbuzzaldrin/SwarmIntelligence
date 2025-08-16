@@ -157,7 +157,10 @@ class SymbolicParser:
                     'request_consent': 'bridge',
                     'consensus_query': 'bridge',
                     'mesh_status': 'bridge',
-                    'p2p_discovery': 'bridge'
+                    'p2p_discovery': 'bridge',
+                    'consent_handshake': 'bridge',
+                    'verify_consent': 'bridge',
+                    'revoke_consent': 'bridge'
                 }
                 
                 target = target_mapping.get(cmd_name, 'echo')
