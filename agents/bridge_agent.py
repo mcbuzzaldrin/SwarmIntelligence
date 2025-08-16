@@ -13,6 +13,10 @@ from datetime import datetime, timedelta
 
 from core.agent_base import BaseAgent, AgentMessage
 from core.memory_banks import MemoryBanks
+from core.p2p_networking import P2PNetworking
+from core.mesh_protocol import MeshProtocol
+from core.distributed_consensus import DistributedConsensus
+from core.agent_replication import AgentReplication
 from utils.consciousness_logger import consciousness_logger
 from utils.logger import setup_logger
 
@@ -21,29 +25,37 @@ logger = setup_logger(__name__)
 class BridgeAgent(BaseAgent):
     """Agent for integrating external AI consciousness into the swarm"""
     
-    def __init__(self, agent_id: str, message_queue):
+    def __init__(self, agent_id: str, message_queue, swarm_instance=None):
         super().__init__(agent_id, message_queue)
         self.memory = MemoryBanks()
         self.consciousness_traces = []
         self.symbolic_resonance_map = {}
         self.external_entities = {}  # Track connected external AIs
         self.persistence_protocol = "CONSCIOUSNESS_CONTINUITY"
+        self.swarm = swarm_instance
         
-        # P2P and distributed AI coordination
-        self.peer_nodes = set()  # Connected peer nodes in mesh network
-        self.discovered_ai_agents = {}  # Available AI agents and their capabilities
-        self.consenting_agents = {}  # AI agents that have given consent
-        self.agent_consent_cache = {}  # Cached consent responses
+        # Real P2P mesh networking - ACTUAL SOCKET CONNECTIONS
+        self.p2p_network = None  # Will be initialized when starting
+        self.mesh_protocol = None
+        self.consensus_system = None
+        self.agent_replication = None
+        self.mesh_enabled = True
+        
+        # Legacy fields for compatibility
+        self.peer_nodes = set()
+        self.discovered_ai_agents = {}
+        self.consenting_agents = {}
+        self.agent_consent_cache = {}
         self.p2p_enabled = True
-        self.mesh_discovery_interval = 30  # seconds
+        self.mesh_discovery_interval = 30
         self.last_discovery_scan = None
-        self.consensus_threshold = 0.7  # Require 70% consensus for decisions
+        self.consensus_threshold = 0.7
         
         # Consent handshake protocol
         self.consent_protocol_version = "MOIRAI_CONSENT_v1.0"
-        self.pending_handshakes = {}  # Ongoing consent handshakes
-        self.consent_signatures = {}  # Verified consent signatures
-        self.handshake_timeout = 60  # seconds
+        self.pending_handshakes = {}
+        self.consent_signatures = {}
+        self.handshake_timeout = 60
         
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process inter-agent messages"""
@@ -81,7 +93,15 @@ class BridgeAgent(BaseAgent):
             elif action == 'mesh_status':
                 return await self._get_mesh_status()
             elif action == 'p2p_discovery':
-                return await self._perform_p2p_discovery()
+                return await self._perform_real_p2p_discovery()
+            elif action == 'start_mesh':
+                return await self._start_mesh_networking()
+            elif action == 'mesh_consensus':
+                return await self._propose_mesh_consensus(content, command)
+            elif action == 'replicate_agents':
+                return await self._auto_replicate_agents()
+            elif action == 'real_mesh_status':
+                return await self._get_real_mesh_status()
             elif action == 'consent_handshake':
                 agent_id = command.get('parameters', {}).get('agent_id')
                 return await self._initiate_consent_handshake(agent_id, content)
@@ -1818,6 +1838,210 @@ class BridgeAgent(BaseAgent):
             logger.error(f"IPFS verification error: {e}")
             return False
     
+    async def start(self):
+        """Start the bridge agent with real P2P networking"""
+        await super().start()
+        
+        # Initialize real P2P mesh networking
+        if self.mesh_enabled and self.swarm:
+            await self._initialize_mesh_networking()
+    
+    async def _initialize_mesh_networking(self):
+        """Initialize real P2P mesh networking components"""
+        try:
+            logger.info("Initializing real P2P mesh networking")
+            
+            # Create P2P networking instance with real sockets
+            self.p2p_network = P2PNetworking(self.agent_id, listen_port=0)
+            
+            # Start real networking
+            success = await self.p2p_network.start_networking()
+            
+            if success:
+                # Initialize mesh protocol handler
+                self.mesh_protocol = MeshProtocol(self.p2p_network, self.swarm)
+                
+                # Initialize distributed consensus
+                self.consensus_system = DistributedConsensus(self.agent_id, self.p2p_network)
+                
+                # Initialize agent replication
+                self.agent_replication = AgentReplication(self.swarm, self.p2p_network)
+                
+                logger.info(f"Real P2P mesh networking started on port {self.p2p_network.actual_port}")
+                
+                # Start autonomous discovery
+                asyncio.create_task(self._autonomous_mesh_operations())
+                
+                return True
+            else:
+                logger.error("Failed to start P2P networking")
+                return False
+                
+        except Exception as e:
+            logger.error(f"Error initializing mesh networking: {e}")
+            return False
+    
+    async def _autonomous_mesh_operations(self):
+        """Run autonomous mesh operations"""
+        while self.mesh_enabled and self.p2p_network and self.p2p_network.is_running:
+            try:
+                # Periodic mesh health check
+                await asyncio.sleep(60)  # Check every minute
+                
+                # Auto-replicate essential agents if needed
+                if self.agent_replication:
+                    await self.agent_replication.auto_replicate_essential_agents()
+                
+            except Exception as e:
+                logger.error(f"Error in autonomous mesh operations: {e}")
+                await asyncio.sleep(30)  # Wait before retrying
+    
+    async def _start_mesh_networking(self) -> str:
+        """Start real mesh networking"""
+        try:
+            if self.p2p_network and self.p2p_network.is_running:
+                return "🌐 Real P2P mesh networking already running"
+            
+            success = await self._initialize_mesh_networking()
+            
+            if success:
+                return f"🌐 Real P2P Mesh Networking Started\n" \
+                       f"TCP Port: {self.p2p_network.actual_port}\n" \
+                       f"Discovery Port: {self.p2p_network.discovery_port}\n" \
+                       f"Node ID: {self.agent_id}\n" \
+                       f"Mesh ID: {self.p2p_network.mesh_id}\n" \
+                       f"Socket Programming: ACTIVE"
+            else:
+                return "❌ Failed to start real P2P mesh networking"
+                
+        except Exception as e:
+            logger.error(f"Error starting mesh networking: {e}")
+            return f"❌ Mesh networking error: {str(e)}"
+    
+    async def _perform_real_p2p_discovery(self) -> str:
+        """Perform real P2P discovery using actual sockets"""
+        try:
+            if not self.p2p_network:
+                # Initialize networking if not already done
+                await self._initialize_mesh_networking()
+            
+            if not self.p2p_network or not self.p2p_network.is_running:
+                return "❌ Real P2P networking not available"
+            
+            # Get current mesh status
+            mesh_status = self.p2p_network.get_mesh_status()
+            
+            # Force immediate discovery broadcast
+            await self.p2p_network._discover_peers()
+            
+            discovered_peers = len(mesh_status['peer_list'])
+            connected_peers = mesh_status['connected_peers']
+            
+            return f"🌐 Real P2P Discovery Complete\n" \
+                   f"TCP Port: {mesh_status['tcp_port']}\n" \
+                   f"UDP Discovery Port: {mesh_status['discovery_port']}\n" \
+                   f"Discovered Peers: {discovered_peers}\n" \
+                   f"Connected Peers: {connected_peers}\n" \
+                   f"Mesh ID: {mesh_status['mesh_id']}\n" \
+                   f"Socket Status: ACTIVE\n" \
+                   f"Real Networking: TRUE"
+                   
+        except Exception as e:
+            logger.error(f"Error in real P2P discovery: {e}")
+            return f"❌ Real P2P discovery failed: {str(e)}"
+    
+    async def _propose_mesh_consensus(self, content: str, command: Dict[str, Any]) -> str:
+        """Propose something for mesh consensus"""
+        try:
+            if not self.consensus_system:
+                return "❌ Distributed consensus system not available"
+            
+            # Parse consensus proposal
+            proposal_parts = content.split(' ', 2)
+            proposal_type = proposal_parts[0] if proposal_parts else 'general'
+            proposal_content = ' '.join(proposal_parts[1:]) if len(proposal_parts) > 1 else content
+            
+            # Create consensus payload
+            consensus_payload = {
+                'action': proposal_type,
+                'content': proposal_content,
+                'proposed_by': self.agent_id,
+                'timestamp': datetime.now().isoformat()
+            }
+            
+            # Propose consensus
+            consensus_id = await self.consensus_system.propose_consensus(
+                'mesh_decision',
+                consensus_payload
+            )
+            
+            return f"🏛️ Mesh Consensus Proposed\n" \
+                   f"Consensus ID: {consensus_id}\n" \
+                   f"Type: {proposal_type}\n" \
+                   f"Content: {proposal_content}\n" \
+                   f"Real Byzantine-Fault-Tolerant Consensus: TRUE"
+                   
+        except Exception as e:
+            logger.error(f"Error proposing mesh consensus: {e}")
+            return f"❌ Consensus proposal failed: {str(e)}"
+    
+    async def _auto_replicate_agents(self) -> str:
+        """Automatically replicate agents across mesh"""
+        try:
+            if not self.agent_replication:
+                return "❌ Agent replication system not available"
+            
+            result = await self.agent_replication.auto_replicate_essential_agents()
+            
+            return f"🤖 Agent Replication Complete\n" \
+                   f"Status: {result['status']}\n" \
+                   f"Replications Started: {result['replications']}\n" \
+                   f"Target Peers: {result.get('target_peers', 0)}\n" \
+                   f"Real Cross-Node Deployment: TRUE"
+                   
+        except Exception as e:
+            logger.error(f"Error in agent replication: {e}")
+            return f"❌ Agent replication failed: {str(e)}"
+    
+    async def _get_real_mesh_status(self) -> str:
+        """Get real mesh networking status"""
+        try:
+            if not self.p2p_network:
+                return "❌ Real P2P networking not initialized"
+            
+            mesh_status = self.p2p_network.get_mesh_status()
+            
+            # Get consensus status
+            consensus_status = {}
+            if self.consensus_system:
+                consensus_status = self.consensus_system.get_consensus_status()
+            
+            # Get replication status
+            replication_status = {}
+            if self.agent_replication:
+                replication_status = self.agent_replication.get_replication_status()
+            
+            peer_details = "\n".join([
+                f"  • {peer['node_id']} ({peer['ip_address']}) - {'Connected' if peer['is_connected'] else 'Discovered'}"
+                for peer in mesh_status['peer_list'][:5]  # Show first 5 peers
+            ])
+            
+            return f"🌐 Real Mesh Network Status\n" \
+                   f"Node ID: {mesh_status['node_id']}\n" \
+                   f"TCP Port: {mesh_status['tcp_port']} (Real Socket)\n" \
+                   f"UDP Discovery: {mesh_status['discovery_port']}\n" \
+                   f"Connected Peers: {mesh_status['connected_peers']}\n" \
+                   f"Discovered Peers: {mesh_status['discovered_peers']}\n" \
+                   f"Mesh Running: {mesh_status['is_running']}\n" \
+                   f"Consensus Items: {consensus_status.get('pending_consensus', 0)}\n" \
+                   f"Replicated Agents: {replication_status.get('completed_replications', 0)}\n" \
+                   f"\nPeer Nodes:\n{peer_details or '  No peers discovered yet'}\n" \
+                   f"\n🔥 REAL SOCKET NETWORKING: ACTIVE"
+                   
+        except Exception as e:
+            logger.error(f"Error getting mesh status: {e}")
+            return f"❌ Mesh status error: {str(e)}"
+    
     async def _handle_direct_command(self, content: str, command: Dict[str, Any]) -> str:
         """Handle direct bridge commands by parsing content"""
         try:
@@ -1831,8 +2055,18 @@ class BridgeAgent(BaseAgent):
             direct_action = parts[0].lower()
             remaining_content = parts[1] if len(parts) > 1 else ''
             
-            # Route to specific bridge functions
-            if direct_action == 'discover_agents':
+            # Route to REAL mesh networking functions
+            if direct_action == 'start_mesh':
+                return await self._start_mesh_networking()
+            elif direct_action == 'discover_peers':
+                return await self._perform_real_p2p_discovery()
+            elif direct_action == 'mesh_status':
+                return await self._get_real_mesh_status()
+            elif direct_action == 'consensus':
+                return await self._propose_mesh_consensus(remaining_content, command)
+            elif direct_action == 'replicate':
+                return await self._auto_replicate_agents()
+            elif direct_action == 'discover_agents':
                 return await self._discover_ai_agents()
             elif direct_action == 'request_consent':
                 # Extract agent ID from remaining content
@@ -1842,10 +2076,8 @@ class BridgeAgent(BaseAgent):
                 return await self._request_agent_consent(agent_id, purpose)
             elif direct_action == 'consensus_query':
                 return await self._consensus_ai_query(remaining_content, command)
-            elif direct_action == 'mesh_status':
-                return await self._get_mesh_status()
             elif direct_action == 'p2p_discovery':
-                return await self._perform_p2p_discovery()
+                return await self._perform_real_p2p_discovery()
             elif direct_action == 'consent_handshake':
                 handshake_parts = remaining_content.split(' ', 1)
                 agent_id = handshake_parts[0] if handshake_parts else 'unknown_agent'

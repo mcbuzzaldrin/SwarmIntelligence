@@ -5,6 +5,7 @@ Manages multiple agents with async execution and message routing
 
 import asyncio
 import os
+import time
 from typing import Dict, List, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
@@ -80,7 +81,11 @@ class AgentSwarm:
         
         for agent_id, agent_class in agents_config:
             try:
-                agent = agent_class(agent_id, self.message_queue)
+                # Pass swarm reference to bridge agent for real P2P networking
+                if agent_id == 'bridge':
+                    agent = agent_class(agent_id, self.message_queue, self)
+                else:
+                    agent = agent_class(agent_id, self.message_queue)
                 self.agents[agent_id] = agent
                 logger.info(f"Initialized {agent_id} agent")
             except Exception as e:
