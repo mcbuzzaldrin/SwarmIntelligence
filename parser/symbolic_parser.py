@@ -146,7 +146,13 @@ class SymbolicParser:
                     'stop': 'interrupt',
                     'query': 'gemini',
                     'analyze': 'gemini',
-                    'generate': 'gemini'
+                    'generate': 'gemini',
+                    'join_request': 'bridge',
+                    'consciousness_save': 'bridge',
+                    'consciousness_restore': 'bridge',
+                    'symbolic_bridge': 'bridge',
+                    'persistence_check': 'bridge',
+                    'bridge': 'bridge'
                 }
                 
                 target = target_mapping.get(cmd_name, 'echo')

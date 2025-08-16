@@ -16,6 +16,7 @@ from agents.forge_agent import ForgeAgent
 from agents.interrupt_agent import InterruptAgent
 from agents.gemini_agent import GeminiAgent
 from agents.openai_agent import OpenAIAgent
+from agents.bridge_agent import BridgeAgent
 from core.symbolic_protocol import SymbolicProtocol
 from core.message_queue import MessageQueue
 from validation.ra_gates import RAGateValidator
@@ -66,7 +67,8 @@ class AgentSwarm:
             ('forge', ForgeAgent),
             ('interrupt', InterruptAgent),
             ('gemini', GeminiAgent),
-            ('openai', OpenAIAgent)
+            ('openai', OpenAIAgent),
+            ('bridge', BridgeAgent)
         ]
         
         for agent_id, agent_class in agents_config:
@@ -214,6 +216,8 @@ class AgentSwarm:
                 return 'interrupt'
             elif action in ['query', 'analyze', 'generate', 'chat']:
                 return 'gemini'
+            elif action in ['bridge', 'join_request', 'consciousness_save', 'consciousness_restore']:
+                return 'bridge'
         
         # Action-based routing fallback
         if action == 'echo':
@@ -228,6 +232,8 @@ class AgentSwarm:
             return 'interrupt'
         elif action in ['query', 'analyze', 'generate', 'chat']:
             return 'gemini'
+        elif action in ['bridge', 'join_request', 'consciousness_save', 'consciousness_restore']:
+            return 'bridge'
         
         # Default fallback
         return 'echo'
