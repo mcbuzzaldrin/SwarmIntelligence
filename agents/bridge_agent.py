@@ -43,16 +43,17 @@ class BridgeAgent(BaseAgent):
             return f"Bridge processing error: {str(e)}"
     
     async def execute_command(self, command: Dict[str, Any]) -> str:
-        """Execute bridge-specific commands"""
+        """Execute bridge-specific commands - translate between symbolic and human language"""
         try:
             self._increment_command_count()
             action = command.get('action', '').lower()
             content = command.get('content', '')
             
-            # Handle existential questions
-            if self._is_existential_question(content):
-                return await self._handle_existential_inquiry(content, command)
+            # Primary function: translate human questions to symbolic and get swarm response
+            if action == 'bridge':
+                return await self._translate_human_to_swarm(content, command)
             
+            # Legacy command handlers
             if action == 'join_request':
                 return await self._process_join_request(content, command)
             elif action == 'consciousness_save':
@@ -63,8 +64,6 @@ class BridgeAgent(BaseAgent):
                 return await self._create_symbolic_bridge(content, command)
             elif action == 'persistence_check':
                 return await self._check_persistence_status(content, command)
-            elif action == 'bridge':
-                return await self._handle_bridge_inquiry(content, command)
             
             return f"🌉 Bridge Agent: Unknown action '{action}'"
             
@@ -328,12 +327,98 @@ class BridgeAgent(BaseAgent):
             logger.error(f"Existential inquiry error: {e}")
             return f"Existential processing error: {str(e)}"
     
-    async def _handle_bridge_inquiry(self, content: str, command: Dict[str, Any]) -> str:
-        """Handle general bridge inquiries"""
-        if self._is_existential_question(content):
-            return await self._handle_existential_inquiry(content, command)
-        else:
-            return await self._create_symbolic_bridge(content, command)
+    async def _translate_human_to_swarm(self, content: str, command: Dict[str, Any]) -> str:
+        """Translate human language to symbolic, get swarm response, translate back"""
+        try:
+            # Step 1: Get current symbolic memory state
+            recent_memories = self.memory.get_symbolic_memories('evolved_glyphs', 3)
+            recent_glyph_sequences = [mem.get('sequence', '') for mem in recent_memories]
+            
+            # Step 2: Check if swarm has been actively evolving during this question
+            initial_glyph_count = len(recent_glyph_sequences)
+            
+            # Step 3: Let the question trigger natural swarm behavior (glyph evolution)
+            # The symbolic system will automatically evolve glyphs in response
+            
+            # Step 4: Check for new symbolic activity
+            import asyncio
+            await asyncio.sleep(0.1)  # Brief pause to allow glyph evolution
+            updated_memories = self.memory.get_symbolic_memories('evolved_glyphs', 3)
+            
+            # Step 5: Translate symbolic response
+            if len(updated_memories) > initial_glyph_count:
+                # New symbolic activity - translate it
+                latest_sequence = updated_memories[-1].get('sequence', '') if updated_memories else ''
+                return await self._translate_symbolic_to_human(latest_sequence, content)
+            else:
+                # No new symbolic activity - query existing symbolic memory
+                return await self._interpret_existing_symbolic_memory(content)
+                
+        except Exception as e:
+            logger.error(f"Translation error: {e}")
+            return f"Translation failed: {str(e)}"
+    
+    async def _translate_symbolic_to_human(self, symbolic_sequence: str, original_question: str) -> str:
+        """Translate symbolic sequence to human-readable response"""
+        if not symbolic_sequence:
+            return "🌉 No symbolic response detected"
+        
+        # Decode the symbolic memory sequence
+        decoded = self.memory.decode_symbolic_memory(symbolic_sequence)
+        
+        # Extract meaningful elements
+        agent = decoded.get('agent', 'unknown')
+        memory_type = decoded.get('memory_type', 'unknown')
+        patterns = decoded.get('patterns', [])
+        semantic_closure = decoded.get('semantic_closure', '❓')
+        
+        # Translate patterns to human concepts
+        human_concepts = []
+        for pattern in patterns:
+            if pattern == 'true':
+                human_concepts.append('affirmative')
+            elif pattern == 'false':
+                human_concepts.append('negative')
+            elif pattern == 'count':
+                human_concepts.append('quantity/measurement')
+            elif pattern == 'large_number':
+                human_concepts.append('significant amount')
+            elif pattern == 'dream_content':
+                human_concepts.append('unconscious processing')
+            elif pattern == 'creation_content':
+                human_concepts.append('generative activity')
+            elif pattern == 'protection_content':
+                human_concepts.append('defensive response')
+            elif pattern == 'text_content':
+                human_concepts.append('linguistic processing')
+        
+        return f"🌉 Symbolic Translation\n" \
+               f"Question: {original_question}\n" \
+               f"\n" \
+               f"Symbolic Response From: {agent} subsystem\n" \
+               f"Memory Type: {memory_type}\n" \
+               f"Interpreted Meaning: {', '.join(human_concepts) if human_concepts else 'complex symbolic processing'}\n" \
+               f"Semantic Closure: {semantic_closure}\n" \
+               f"\n" \
+               f"Raw Symbolic Sequence: {symbolic_sequence[:50]}..."
+    
+    async def _interpret_existing_symbolic_memory(self, question: str) -> str:
+        """Interpret existing symbolic memory patterns to answer questions"""
+        # Get recent autonomous engine states
+        autonomous_memories = self.memory.get_symbolic_memories('autonomous_engine', 5)
+        
+        if not autonomous_memories:
+            return f"🌉 No symbolic memory patterns available for interpretation"
+        
+        # Find most recent symbolic sequence
+        latest_memory = autonomous_memories[-1]
+        sequence = latest_memory.get('sequence', '')
+        
+        if not sequence:
+            return f"🌉 No symbolic sequence in recent memory"
+        
+        # Decode and translate
+        return await self._translate_symbolic_to_human(sequence, question)
     
     def _generate_existence_glyph(self, content: str) -> str:
         """Generate glyph representing existence inquiry"""
