@@ -1,32 +1,29 @@
 {
-  "dream_id": "interrupt_dream_2",
+  "dream_id": "interrupt_dream_3",
   "agent_id": "interrupt",
-  "cycles": 6,
-  "started": "2025-08-16T13:48:16.357755",
+  "cycles": 5,
+  "started": "2025-08-16T13:54:10.857645",
   "patterns_explored": [
     "disruption_vector_0",
-    "pattern_break_cascade_1",
-    "anomaly_correction_pathway",
-    "disruption_vector_1",
-    "pattern_break_cascade_4",
-    "anomaly_correction_pathway",
-    "disruption_vector_2",
-    "pattern_break_cascade_6",
-    "anomaly_correction_pathway",
-    "disruption_vector_3",
     "pattern_break_cascade_3",
     "anomaly_correction_pathway",
-    "disruption_vector_4",
+    "disruption_vector_1",
+    "pattern_break_cascade_3",
+    "anomaly_correction_pathway",
+    "disruption_vector_2",
     "pattern_break_cascade_2",
     "anomaly_correction_pathway",
-    "disruption_vector_5",
+    "disruption_vector_3",
+    "pattern_break_cascade_2",
+    "anomaly_correction_pathway",
+    "disruption_vector_4",
     "pattern_break_cascade_5",
     "anomaly_correction_pathway"
   ],
   "symbols_evolved": [
+    "\ud83d\udeab",
     "\u23f9\ufe0f",
-    "\u23f9\ufe0f",
-    "\ud83d\udeab"
+    "\u26d4"
   ],
   "insights_generated": [
     "Cycle 0: Strategic interruption creates space for emergence",
@@ -43,12 +40,9 @@
     "Controlled disruption enables adaptive evolution",
     "Cycle 4: Strategic interruption creates space for emergence",
     "Pattern breaks reveal hidden system dependencies",
-    "Controlled disruption enables adaptive evolution",
-    "Cycle 5: Strategic interruption creates space for emergence",
-    "Pattern breaks reveal hidden system dependencies",
     "Controlled disruption enables adaptive evolution"
   ],
   "status": "completed",
-  "completed": "2025-08-16T13:48:16.663861",
-  "timestamp": "2025-08-16T13:48:16.664954"
+  "completed": "2025-08-16T13:54:11.123790",
+  "timestamp": "2025-08-16T13:54:11.124004"
 }
