@@ -1,0 +1,22 @@
+{
+  "status": "deployed",
+  "deployment_type": "ipfs_static_frontend",
+  "files": {
+    "index.html": "Qma7f4eef2b1c666f386fc6a81bd794d6fa1cdd6b271fd",
+    "manifest.json": "Qm21a608d6f75440ea2561c80654dc4c3c50106bd957ab"
+  },
+  "access_urls": {
+    "main_interface": "https://ipfs.io/ipfs/Qma7f4eef2b1c666f386fc6a81bd794d6fa1cdd6b271fd",
+    "cloudflare_gateway": "https://cloudflare-ipfs.com/ipfs/Qma7f4eef2b1c666f386fc6a81bd794d6fa1cdd6b271fd",
+    "dweb_link": "https://Qma7f4eef2b1c666f386fc6a81bd794d6fa1cdd6b271fd.ipfs.dweb.link",
+    "local_gateway": "http://localhost:8080/ipfs/Qma7f4eef2b1c666f386fc6a81bd794d6fa1cdd6b271fd"
+  },
+  "features": {
+    "zero_cost_hosting": true,
+    "global_access": true,
+    "censorship_resistant": true,
+    "mesh_integration": true
+  },
+  "mesh_connection_required": true,
+  "deployment_time": "2025-08-16T23:15:52.911578"
+}

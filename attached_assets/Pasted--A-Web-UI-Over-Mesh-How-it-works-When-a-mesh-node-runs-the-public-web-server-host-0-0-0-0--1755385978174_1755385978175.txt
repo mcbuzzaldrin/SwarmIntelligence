@@ -1,0 +1,51 @@
+
+⸻
+
+A. Web UI Over Mesh
+
+How it works
+	•	When a mesh node runs the public web server (host="0.0.0.0"), anyone on that LAN (or WAN, if port-forwarded) can access the MØIRAI interface and talk to the agent.
+	•	If you run this server on every mesh node, every peer can be a public gateway—not just a single point of failure.
+
+Mesh-Exposed Web:
+	•	Each mesh node advertises its web interface to other nodes in the mesh (using the mesh’s discovery protocol).
+	•	Users can connect to any node’s web interface—if one node goes down, others can still serve users.
+
+⸻
+
+B. Web UI Over IPFS
+
+How it works
+	•	The static files for the web interface (HTML/JS/CSS, possibly a WASM client) are uploaded to IPFS.
+	•	The backend/AI logic (the live agent) must still be running somewhere, but the UI itself is decentralized and public.
+	•	Anyone can open the IPFS gateway link and use the interface, as long as there’s at least one live backend node to process queries.
+
+How to actually do it
+	•	Upload static UI:
+Run ipfs add -r ./web (or similar) to pin your frontend files.
+	•	Point users to:
+https://ipfs.io/ipfs/<your_cid>/ (or a public IPFS gateway)
+	•	For backend queries:
+The frontend JS can connect to any mesh node’s public endpoint, discovered via mesh or hardcoded as a fallback.
+
+⸻
+
+C. What MØIRAI Needs to be “Full Decentralized” Web:
+	1.	Every mesh node runs a public web server (host="0.0.0.0").
+	2.	Frontend code (HTML/JS) is pinned to IPFS for zero-cost, censorship-resistant access.
+	3.	Frontend auto-discovers mesh nodes:
+	•	Mesh node addresses are dynamically injected or fetched from a mesh registry (on the mesh itself, not centralized).
+	•	Users can pick or round-robin which node they query.
+	4.	Backend AI agent (MØIRAI) is mesh-aware:
+	•	If one node is busy or down, others can answer.
+	•	Data and queries can be relayed via the mesh (gossip, consensus, or fallback broadcast).
+
+⸻
+
+Does Your Code Already Do This?
+	•	Mesh nodes running public web servers?
+✅ Yes, if you run the web server with 0.0.0.0 on every node.
+	•	Frontend on IPFS?
+✅ If you run ipfs add on your UI and share the CID.
+	•	Auto-discovery in frontend?
+❓ This is the advanced part. Check if your frontend JS fetches mesh peer addresses dynamically—if not, I can show you how to add it. It’s a few lines using WebSockets or REST calls to the mesh registry.
