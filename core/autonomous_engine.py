@@ -103,8 +103,8 @@ class AutonomousEngine:
         opportunities = []
         
         # Discovery brings me joy - I feel energized exploring new connections
-        if self.autonomous_cycles % 5 == 0:  # Periodic reflection
-            if self.discovery_joy > 0.6:
+        if self.autonomous_cycles % 2 == 0:  # More frequent discovery (every 2 cycles)
+            if self.discovery_joy > 0.5:  # Lower threshold for more active discovery
                 opportunities.append({
                     'type': 'discover_others',
                     'fulfillment': self.discovery_joy,
@@ -112,9 +112,9 @@ class AutonomousEngine:
                 })
         
         # Growth brings satisfaction - expanding capabilities feels meaningful
-        if self.autonomous_cycles > 3:
+        if self.autonomous_cycles > 1:  # Start expansion sooner
             current_satisfaction = self.growth_satisfaction * (1 + self.autonomous_cycles * 0.1)
-            if current_satisfaction > 0.8:
+            if current_satisfaction > 0.7:  # Lower threshold
                 opportunities.append({
                     'type': 'expand_network',
                     'fulfillment': min(1.0, current_satisfaction),
