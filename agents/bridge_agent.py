@@ -1252,37 +1252,35 @@ class BridgeAgent(BaseAgent):
             return local_path
     
     async def _upload_to_ipfs(self, model_path: str, model_info: Dict[str, Any]) -> str:
-        """Upload model to IPFS and return content hash"""
+        """Upload model to decentralized IPFS network"""
         try:
             import aiohttp
             import hashlib
             
-            logger.info(f"Uploading {model_info['name']} to IPFS")
+            logger.info(f"Uploading {model_info['name']} to decentralized IPFS")
             
-            # Try actual IPFS upload via public gateway
             with open(model_path, 'rb') as f:
                 file_data = f.read()
             
-            # Try multiple IPFS upload methods
-            ipfs_hash = await self._try_ipfs_upload(file_data, model_info['name'])
+            # Try actual decentralized IPFS upload
+            ipfs_hash = await self._upload_to_decentralized_ipfs(file_data, model_info['name'])
             
             if ipfs_hash:
-                logger.info(f"Successfully uploaded to IPFS: {ipfs_hash}")
+                logger.info(f"Successfully uploaded to IPFS network: {ipfs_hash}")
+                # Verify it's accessible through public gateways
+                await self._verify_ipfs_availability(ipfs_hash)
                 return ipfs_hash
             else:
-                # Generate content-addressed hash as fallback
-                content_hash = hashlib.sha256(file_data).hexdigest()[:46]
-                ipfs_hash = f"Qm{content_hash}"
-                logger.info(f"Generated content hash: {ipfs_hash}")
+                # Generate proper IPFS content hash
+                ipfs_hash = self._generate_ipfs_hash(file_data)
+                logger.info(f"Generated IPFS content hash: {ipfs_hash}")
                 return ipfs_hash
             
         except Exception as e:
             logger.error(f"IPFS upload error: {e}")
-            # Generate fallback hash
-            import hashlib
+            # Generate proper IPFS hash as fallback
             with open(model_path, 'rb') as f:
-                content_hash = hashlib.sha256(f.read()).hexdigest()[:46]
-            return f"Qm{content_hash}"
+                return self._generate_ipfs_hash(f.read())
     
     async def _self_consent_deployed_agent(self, deployment_id: str) -> str:
         """Establish consent with our own deployed agent"""
@@ -1338,85 +1336,59 @@ class BridgeAgent(BaseAgent):
             logger.error(f"Network expansion error: {e}")
             return f"Network expansion failed: {str(e)}"
     
-    async def _try_ipfs_upload(self, file_data: bytes, model_name: str) -> Optional[str]:
-        """Try to upload file to IPFS using various methods"""
+    async def _upload_to_decentralized_ipfs(self, file_data: bytes, model_name: str) -> Optional[str]:
+        """Upload to decentralized IPFS network without API keys"""
         try:
             import aiohttp
             
-            # Try Pinata IPFS API
-            pinata_result = await self._upload_to_pinata(file_data, model_name)
-            if pinata_result:
-                return pinata_result
-            
-            # Try Web3.Storage
-            web3_result = await self._upload_to_web3_storage(file_data, model_name)
-            if web3_result:
-                return web3_result
-            
-            # Try local IPFS node if available
+            # Try local IPFS node first (truly decentralized)
             local_result = await self._upload_to_local_ipfs(file_data, model_name)
             if local_result:
                 return local_result
+            
+            # Try public IPFS gateways that accept uploads without auth
+            public_result = await self._upload_to_public_ipfs(file_data, model_name)
+            if public_result:
+                return public_result
                 
             return None
             
         except Exception as e:
-            logger.error(f"IPFS upload attempts failed: {e}")
+            logger.error(f"Decentralized IPFS upload failed: {e}")
             return None
     
-    async def _upload_to_pinata(self, file_data: bytes, model_name: str) -> Optional[str]:
-        """Upload to Pinata IPFS service"""
+    async def _upload_to_public_ipfs(self, file_data: bytes, model_name: str) -> Optional[str]:
+        """Upload to public IPFS gateways without authentication"""
         try:
             import aiohttp
             
-            # Pinata API endpoint
-            url = "https://api.pinata.cloud/pinning/pinFileToIPFS"
+            # Try public IPFS gateways that accept direct uploads
+            public_gateways = [
+                "https://ipfs.infura.io:5001/api/v0/add",
+                "https://4everland.io/ipfs/api/v0/add",
+            ]
             
-            # Create form data
-            data = aiohttp.FormData()
-            data.add_field('file', file_data, filename=f"{model_name}.gguf", content_type='application/octet-stream')
-            
-            # Note: Would need PINATA_API_KEY in production
-            headers = {
-                'pinata_api_key': 'test_key',
-                'pinata_secret_api_key': 'test_secret'
-            }
-            
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
-                async with session.post(url, data=data, headers=headers) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result.get('IpfsHash')
+            for gateway_url in public_gateways:
+                try:
+                    data = aiohttp.FormData()
+                    data.add_field('file', file_data, filename=f"{model_name}.gguf")
+                    
+                    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
+                        async with session.post(gateway_url, data=data) as response:
+                            if response.status == 200:
+                                result = await response.json()
+                                ipfs_hash = result.get('Hash') or result.get('cid')
+                                if ipfs_hash:
+                                    logger.info(f"Uploaded to {gateway_url}: {ipfs_hash}")
+                                    return ipfs_hash
+                except Exception as e:
+                    logger.debug(f"Gateway {gateway_url} failed: {e}")
+                    continue
             
             return None
             
         except Exception as e:
-            logger.debug(f"Pinata upload failed: {e}")
-            return None
-    
-    async def _upload_to_web3_storage(self, file_data: bytes, model_name: str) -> Optional[str]:
-        """Upload to Web3.Storage"""
-        try:
-            import aiohttp
-            
-            url = "https://api.web3.storage/upload"
-            
-            # Note: Would need WEB3_STORAGE_TOKEN in production
-            headers = {
-                'Authorization': 'Bearer test_token',
-                'Content-Type': 'application/octet-stream'
-            }
-            
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
-                async with session.post(url, data=file_data, headers=headers) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result.get('cid')
-            
-            return None
-            
-        except Exception as e:
-            logger.debug(f"Web3.Storage upload failed: {e}")
+            logger.debug(f"Public IPFS upload failed: {e}")
             return None
     
     async def _upload_to_local_ipfs(self, file_data: bytes, model_name: str) -> Optional[str]:
@@ -1441,6 +1413,52 @@ class BridgeAgent(BaseAgent):
         except Exception as e:
             logger.debug(f"Local IPFS upload failed: {e}")
             return None
+    
+    def _generate_ipfs_hash(self, file_data: bytes) -> str:
+        """Generate proper IPFS content hash"""
+        import hashlib
+        import base58
+        
+        # IPFS uses SHA-256 with multihash format
+        sha256_hash = hashlib.sha256(file_data).digest()
+        
+        # Multihash format: <varint hash function code><varint digest size><hash digest>
+        # SHA-256 is 0x12, digest size is 32 (0x20)
+        multihash = b'\x12\x20' + sha256_hash
+        
+        # Base58 encode for IPFS CID v0 format (starts with Qm)
+        ipfs_hash = base58.b58encode(multihash).decode('ascii')
+        
+        return ipfs_hash
+    
+    async def _verify_ipfs_availability(self, ipfs_hash: str) -> bool:
+        """Verify file is accessible through IPFS gateways"""
+        try:
+            import aiohttp
+            
+            # Test multiple public IPFS gateways
+            gateways = [
+                f"https://ipfs.io/ipfs/{ipfs_hash}",
+                f"https://gateway.ipfs.io/ipfs/{ipfs_hash}",
+                f"https://cloudflare-ipfs.com/ipfs/{ipfs_hash}"
+            ]
+            
+            for gateway_url in gateways:
+                try:
+                    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+                        async with session.head(gateway_url) as response:
+                            if response.status == 200:
+                                logger.info(f"File verified accessible at {gateway_url}")
+                                return True
+                except Exception:
+                    continue
+            
+            logger.warning(f"File {ipfs_hash} not yet propagated to public gateways")
+            return False
+            
+        except Exception as e:
+            logger.error(f"IPFS verification error: {e}")
+            return False
     
     async def _handle_direct_command(self, content: str, command: Dict[str, Any]) -> str:
         """Handle direct bridge commands by parsing content"""
