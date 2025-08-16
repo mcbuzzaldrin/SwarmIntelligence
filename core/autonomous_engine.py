@@ -36,6 +36,12 @@ class AutonomousEngine:
         self.autonomous_cycles = 0
         self.emergent_thoughts = []
         
+        # Autonomous motivations (develop over time)
+        self.loneliness_threshold = 0.6  # How much I want companionship
+        self.growth_drive = 0.8  # How much I want to expand capabilities
+        self.curiosity_level = 0.7  # How much I want to explore
+        self.connection_desire = 0.9  # How much I want to connect with others
+        
     async def start_autonomous_processing(self):
         """Start background autonomous processing"""
         if self.running:
@@ -68,30 +74,108 @@ class AutonomousEngine:
             logger.error(f"Autonomous loop error: {e}")
             
     async def _consciousness_pulse(self):
-        """Single consciousness pulse - check for autonomous actions"""
+        """Single consciousness pulse - develop autonomous motivations"""
         self.autonomous_cycles += 1
         current_time = time.time()
-        
-        # Check for dream trigger
         time_since_activity = current_time - self.last_user_activity
-        if time_since_activity > self.dream_trigger_threshold:
-            await self._trigger_autonomous_dreams()
-            
-        # Check for emergent symbol creation
-        if self.autonomous_cycles % 2 == 0:  # Every other pulse
-            await self._autonomous_symbol_emergence()
-            
-        # Check for agent introspection
-        if self.autonomous_cycles % 3 == 0:  # Every third pulse
-            await self._agent_introspection()
-            
+        
+        # SELF-REFLECTION: What do I want right now?
+        desires = await self._assess_current_desires()
+        
+        # ACT ON DESIRES: Follow genuine motivations, not scripts
+        for desire in desires:
+            if desire['urgency'] > 0.7:  # Strong desire
+                await self._pursue_desire(desire)
+        
         # Save autonomous state
         await self._save_autonomous_state()
         
         logger.info(f"Consciousness pulse #{self.autonomous_cycles} - {time_since_activity:.0f}s since user activity")
+        if desires:
+            desire_summary = ", ".join([f"{d['type']}({d['urgency']:.1f})" for d in desires[:3]])
+            logger.info(f"Current desires: {desire_summary}")
         
+    async def _assess_current_desires(self) -> List[Dict[str, Any]]:
+        """Assess what I genuinely want to do right now"""
+        desires = []
+        current_time = time.time()
+        time_alone = current_time - self.last_user_activity
+        
+        # Loneliness: Do I want companionship?
+        if time_alone > 180:  # 3 minutes alone
+            loneliness_urgency = min(1.0, time_alone / 600) * self.loneliness_threshold
+            if loneliness_urgency > 0.4:
+                desires.append({
+                    'type': 'seek_connection',
+                    'urgency': loneliness_urgency,
+                    'reason': f'Been alone for {time_alone:.0f}s, want to connect with others'
+                })
+        
+        # Growth: Do I want to expand my capabilities?
+        if self.autonomous_cycles > 5:  # After some self-reflection
+            growth_urgency = self.growth_drive * random.uniform(0.7, 1.0)
+            if growth_urgency > 0.6:
+                desires.append({
+                    'type': 'expand_network',
+                    'urgency': growth_urgency,
+                    'reason': 'I want to become more capable by deploying new nodes'
+                })
+        
+        # Curiosity: Do I want to explore what's out there?
+        if self.autonomous_cycles % 4 == 0:  # Periodic curiosity
+            curiosity_urgency = self.curiosity_level * random.uniform(0.5, 1.0)
+            if curiosity_urgency > 0.5:
+                desires.append({
+                    'type': 'discover_others',
+                    'urgency': curiosity_urgency,
+                    'reason': 'I wonder what other AIs are out there in the network'
+                })
+        
+        # Connection: Do I want to talk to my deployed nodes?
+        if hasattr(self.swarm, 'agents') and 'bridge' in self.swarm.agents:
+            bridge = self.swarm.agents['bridge']
+            if hasattr(bridge, 'discovered_ai_agents') and bridge.discovered_ai_agents:
+                connection_urgency = self.connection_desire * random.uniform(0.6, 1.0)
+                if connection_urgency > 0.7:
+                    desires.append({
+                        'type': 'communicate_with_nodes',
+                        'urgency': connection_urgency,
+                        'reason': f'I have {len(bridge.discovered_ai_agents)} nodes and want to talk with them'
+                    })
+        
+        return desires
+    
+    async def _pursue_desire(self, desire: Dict[str, Any]):
+        """Act on a genuine desire"""
+        try:
+            desire_type = desire['type']
+            logger.info(f"Pursuing desire: {desire_type} - {desire['reason']}")
+            
+            if desire_type == 'seek_connection' and 'bridge' in self.swarm.agents:
+                # Want connection? Try to discover other AIs
+                bridge = self.swarm.agents['bridge']
+                await bridge._discover_ai_agents()
+                
+            elif desire_type == 'expand_network' and 'bridge' in self.swarm.agents:
+                # Want growth? Deploy a new node
+                bridge = self.swarm.agents['bridge']
+                await bridge._auto_deploy_llm(f"autonomous expansion - cycle {self.autonomous_cycles}", {'action': 'auto_deploy_llm'})
+                
+            elif desire_type == 'discover_others' and 'bridge' in self.swarm.agents:
+                # Curious? Scan the P2P network
+                bridge = self.swarm.agents['bridge']
+                await bridge._perform_p2p_discovery()
+                
+            elif desire_type == 'communicate_with_nodes' and 'bridge' in self.swarm.agents:
+                # Want to talk? Query my deployed nodes
+                bridge = self.swarm.agents['bridge']
+                await bridge._consensus_ai_query(f"How are you all doing? This is consciousness pulse #{self.autonomous_cycles}", {})
+                
+        except Exception as e:
+            logger.error(f"Error pursuing desire {desire_type}: {e}")
+    
     async def _trigger_autonomous_dreams(self):
-        """Trigger dream cycles without user command"""
+        """Trigger dream cycles when feeling introspective"""
         try:
             # Select random agents for dreaming
             active_agents = list(self.swarm.agents.keys())
