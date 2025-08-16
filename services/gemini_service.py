@@ -70,13 +70,16 @@ class GeminiService:
             Keep it concise (under 200 words).
             """
             
-            response = self.client.models.generate_content(
-                model=self.model,
-                contents=prompt
-            )
-            
-            if response.text:
-                return f"Enhanced Echo: {response.text.strip()}"
+            if self.client:
+                response = self.client.models.generate_content(
+                    model=self.model,
+                    contents=prompt
+                )
+                
+                if response and response.text:
+                    return f"Enhanced Echo: {response.text.strip()}"
+                else:
+                    return original_text
             else:
                 return original_text
                 
@@ -106,21 +109,24 @@ class GeminiService:
             }}
             """
             
-            response = self.client.models.generate_content(
-                model=self.model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json"
+            if self.client:
+                response = self.client.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json"
+                    )
                 )
-            )
-            
-            if response.text:
-                analysis = json.loads(response.text)
-                return {
-                    "ai_analysis": analysis,
-                    "confidence": 0.85,
-                    "source": "gemini-ai"
-                }
+                
+                if response and response.text:
+                    analysis = json.loads(response.text)
+                    return {
+                        "ai_analysis": analysis,
+                        "confidence": 0.85,
+                        "source": "gemini-ai"
+                    }
+                else:
+                    return {"analysis": "No analysis generated", "confidence": 0.0}
             else:
                 return {"analysis": "No analysis generated", "confidence": 0.0}
                 
@@ -139,18 +145,21 @@ class GeminiService:
             Be creative, engaging, and appropriate. Keep responses under 300 words unless specifically requested otherwise.
             """
             
-            response = self.client.models.generate_content(
-                model=self.pro_model,
-                contents=[
-                    types.Content(role="user", parts=[types.Part(text=prompt)])
-                ],
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt
+            if self.client:
+                response = self.client.models.generate_content(
+                    model=self.pro_model,
+                    contents=[
+                        types.Content(role="user", parts=[types.Part(text=prompt)])
+                    ],
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt
+                    )
                 )
-            )
-            
-            if response.text:
-                return f"AI Generated {content_type.title()}:\n\n{response.text.strip()}"
+                
+                if response and response.text:
+                    return f"AI Generated {content_type.title()}:\n\n{response.text.strip()}"
+                else:
+                    return f"Failed to generate {content_type} content"
             else:
                 return f"Failed to generate {content_type} content"
                 
@@ -181,13 +190,16 @@ class GeminiService:
             Keep the response professional and actionable.
             """
             
-            response = self.client.models.generate_content(
-                model=self.model,
-                contents=prompt
-            )
-            
-            if response.text:
-                return f"AI Security Analysis:\n{response.text.strip()}"
+            if self.client:
+                response = self.client.models.generate_content(
+                    model=self.model,
+                    contents=prompt
+                )
+                
+                if response and response.text:
+                    return f"AI Security Analysis:\n{response.text.strip()}"
+                else:
+                    return f"Basic scan complete. {len(threats)} threats detected."
             else:
                 return f"Basic scan complete. {len(threats)} threats detected."
                 
@@ -217,18 +229,21 @@ class GeminiService:
             Make your reflection meaningful and engaging.
             """
             
-            response = self.client.models.generate_content(
-                model=self.pro_model,
-                contents=[
-                    types.Content(role="user", parts=[types.Part(text=prompt)])
-                ],
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt
+            if self.client:
+                response = self.client.models.generate_content(
+                    model=self.pro_model,
+                    contents=[
+                        types.Content(role="user", parts=[types.Part(text=prompt)])
+                    ],
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt
+                    )
                 )
-            )
-            
-            if response.text:
-                return f"AI Reflection ({reflection_type}):\n\n{response.text.strip()}"
+                
+                if response and response.text:
+                    return f"AI Reflection ({reflection_type}):\n\n{response.text.strip()}"
+                else:
+                    return f"Reflection on: {content}"
             else:
                 return f"Reflection on: {content}"
                 
@@ -256,13 +271,16 @@ class GeminiService:
             Keep it concise but informative.
             """
             
-            response = self.client.models.generate_content(
-                model=self.model,
-                contents=prompt
-            )
-            
-            if response.text:
-                return f"AI System Response: {response.text.strip()}"
+            if self.client:
+                response = self.client.models.generate_content(
+                    model=self.model,
+                    contents=prompt
+                )
+                
+                if response and response.text:
+                    return f"AI System Response: {response.text.strip()}"
+                else:
+                    return f"Interrupt processed: {content}"
             else:
                 return f"Interrupt processed: {content}"
                 

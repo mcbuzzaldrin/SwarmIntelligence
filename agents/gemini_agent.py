@@ -128,14 +128,17 @@ class GeminiAgent(BaseAgent):
                 # General AI query
                 from google.genai import types
                 
-                response = gemini_service.client.models.generate_content(
-                    model=gemini_service.model,
-                    contents=[
-                        types.Content(role="user", parts=[types.Part(text=content)])
-                    ]
-                )
+                if gemini_service.client:
+                    response = gemini_service.client.models.generate_content(
+                        model=gemini_service.model,
+                        contents=[
+                            types.Content(role="user", parts=[types.Part(text=content)])
+                        ]
+                    )
+                else:
+                    response = None
                 
-                if response.text:
+                if response and response.text:
                     return f"Gemini Response #{self.query_count}:\n\n{response.text.strip()}"
                 else:
                     return f"Gemini Agent: No response generated (Query #{self.query_count})"
@@ -208,17 +211,20 @@ class GeminiAgent(BaseAgent):
             
             from google.genai import types
             
-            response = gemini_service.client.models.generate_content(
-                model=gemini_service.pro_model,
-                contents=[
-                    types.Content(role="user", parts=[types.Part(text=message)])
-                ],
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt
+            if gemini_service.client:
+                response = gemini_service.client.models.generate_content(
+                    model=gemini_service.pro_model,
+                    contents=[
+                        types.Content(role="user", parts=[types.Part(text=message)])
+                    ],
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt
+                    )
                 )
-            )
+            else:
+                response = None
             
-            if response.text:
+            if response and response.text:
                 return f"Gemini Chat ({persona}):\n\n{response.text.strip()}"
             else:
                 return "Gemini Agent: No chat response generated"
