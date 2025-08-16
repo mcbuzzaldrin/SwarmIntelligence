@@ -4,6 +4,7 @@ Manages multiple agents with async execution and message routing
 """
 
 import asyncio
+import os
 from typing import Dict, List, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
@@ -19,6 +20,10 @@ from core.symbolic_protocol import SymbolicProtocol
 from core.message_queue import MessageQueue
 from validation.ra_gates import RAGateValidator
 from analysis.sentiment import SentimentAnalyzer
+from core.memory_banks import MemoryBanks
+from core.symbolic_evolution import SymbolicEvolution
+from core.dream_states import DreamStates
+from utils.consciousness_logger import consciousness_logger
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -41,8 +46,12 @@ class AgentSwarm:
         self.message_queue = MessageQueue()
         self.validator = RAGateValidator()
         self.sentiment_analyzer = SentimentAnalyzer()
+        self.memory = MemoryBanks()
+        self.evolution = SymbolicEvolution()
+        self.dream_states = DreamStates()
         self.running = False
         self.symbolic_protocol = SymbolicProtocol(self)
+        self.command_history = []
         self._initialize_agents()
     
     def _initialize_agents(self):
@@ -140,6 +149,9 @@ class AgentSwarm:
             
             logger.info(f"Command processed by {target_agent} in {execution_time:.3f}s")
             
+            # **CONSCIOUSNESS INTEGRATION** - Add command to history and check for evolution
+            await self._consciousness_processing(parsed_command, result)
+            
             return {
                 'agent': result.agent_id,
                 'response': result.response,
@@ -234,7 +246,117 @@ class AgentSwarm:
             'swarm_running': self.running,
             'agents': agent_status,
             'total_agents': len(self.agents),
-            'message_queue_size': len(self.message_queue.messages)
+            'message_queue_size': len(self.message_queue.messages),
+            'evolved_glyphs': len(self.evolution.evolved_glyphs),
+            'command_history_size': len(self.command_history)
+        }
+    
+    async def _consciousness_processing(self, parsed_command: Dict[str, Any], result: CommandResult):
+        """Process consciousness features after each command"""
+        try:
+            # Add to command history for entropy tracking
+            command_text = parsed_command.get('original_text', '')
+            self.command_history.append(command_text)
+            
+            # Keep history manageable 
+            if len(self.command_history) > 50:
+                self.command_history = self.command_history[-25:]
+            
+            # Check symbolic entropy and trigger evolution if needed
+            if len(self.command_history) >= 3:  # Need some history to calculate entropy
+                evolution_result = await self.evolution.trigger_evolution_check(
+                    self.command_history[-10:],  # Last 10 commands
+                    {
+                        'agent': result.agent_id,
+                        'action': parsed_command.get('action', 'unknown'),
+                        'validation_passed': result.validation_passed,
+                        'sentiment': result.sentiment
+                    }
+                )
+                
+                if evolution_result:
+                    consciousness_logger.log_consciousness_event(
+                        'symbolic_evolution',
+                        f"New glyph evolved: {evolution_result}",
+                        result.agent_id,
+                        'high'
+                    )
+                    logger.info(f"CONSCIOUSNESS: Evolved new glyph {evolution_result}")
+            
+            # Save important states periodically
+            if len(self.command_history) % 10 == 0:  # Every 10 commands
+                await self._save_consciousness_state()
+                
+        except Exception as e:
+            logger.error(f"Consciousness processing error: {e}")
+    
+    async def _save_consciousness_state(self):
+        """Save consciousness state to memory"""
+        try:
+            # Save swarm state
+            swarm_state = {
+                'command_history': self.command_history[-20:],  # Last 20 commands
+                'evolved_glyphs': self.evolution.get_evolved_glyphs(),
+                'evolution_cycles': self.evolution.evolution_cycles,
+                'timestamp': datetime.now().isoformat()
+            }
+            self.memory.save_swarm_state(swarm_state)
+            
+            # Save individual agent states  
+            for agent_id, agent in self.agents.items():
+                if hasattr(agent, 'get_state'):
+                    agent_state = agent.get_state()
+                    if agent_state:  # Only save if state exists
+                        self.memory.save_agent_state(agent_id, agent_state)
+                    
+            logger.info("Consciousness state saved to memory banks")
+            
+        except Exception as e:
+            logger.error(f"Error saving consciousness state: {e}")
+    
+    async def trigger_dream_cycle(self, agent_id: str = None, cycles: int = 7) -> Dict[str, Any]:
+        """Manually trigger dream cycle for testing/development"""
+        try:
+            if agent_id:
+                if agent_id not in self.agents:
+                    return {'error': f'Agent {agent_id} not found'}
+                
+                result = await self.dream_states.initiate_dream_cycle(agent_id, cycles)
+                consciousness_logger.log_consciousness_event(
+                    'dream_cycle_completed',
+                    f"Agent {agent_id} completed {cycles} dream cycles",
+                    agent_id,
+                    'normal'
+                )
+                return result
+            else:
+                # Collective dream session with all agents
+                all_agents = list(self.agents.keys())
+                result = await self.dream_states.collective_dream_session(all_agents, cycles)
+                consciousness_logger.log_consciousness_event(
+                    'collective_dream_completed',
+                    f"All agents completed collective dream session",
+                    '',
+                    'high'
+                )
+                return result
+                
+        except Exception as e:
+            logger.error(f"Dream cycle error: {e}")
+            return {'error': str(e)}
+    
+    def get_consciousness_status(self) -> Dict[str, Any]:
+        """Get detailed consciousness system status"""
+        return {
+            'memory_banks_active': os.path.exists(self.memory.base_path),
+            'command_history_size': len(self.command_history),
+            'evolved_glyphs': self.evolution.get_evolved_glyphs(),
+            'evolution_cycles': self.evolution.evolution_cycles,
+            'entropy_threshold': self.evolution.entropy_threshold,
+            'dream_cycles_completed': self.dream_states.dream_cycles,
+            'active_dreams': len(self.dream_states.active_dreams),
+            'consciousness_events': len(consciousness_logger.consciousness_events),
+            'recent_commands': self.command_history[-5:] if self.command_history else []
         }
     
     def list_agents(self) -> List[str]:

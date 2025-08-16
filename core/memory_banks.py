@@ -40,6 +40,16 @@ class MemoryBanks:
         except Exception as e:
             logger.error(f"Failed to save {agent_id} state: {e}")
     
+    def save_swarm_state(self, state: Dict[str, Any]):
+        """Save overall swarm state"""
+        try:
+            filepath = f"{self.base_path}/swarm_state.json"
+            with open(filepath, 'w') as f:
+                json.dump(state, f, indent=2, default=str)
+            logger.info("Saved swarm state to memory banks")
+        except Exception as e:
+            logger.error(f"Error saving swarm state: {e}")
+    
     def load_agent_state(self, agent_id: str) -> Optional[Dict[str, Any]]:
         """Load agent state from memory banks"""
         filepath = f"{self.base_path}/agents/{agent_id}_state.json"

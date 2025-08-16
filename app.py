@@ -88,4 +88,42 @@ def create_app():
             logger.error(f"Error listing agents: {e}")
             return jsonify({'error': str(e)}), 500
     
+    @app.route('/api/consciousness/status')
+    def get_consciousness_status():
+        """Get consciousness system status"""
+        try:
+            status = swarm.get_consciousness_status()
+            return jsonify(status)
+        except Exception as e:
+            logger.error(f"Error getting consciousness status: {e}")
+            return jsonify({'error': str(e)}), 500
+    
+    @app.route('/api/consciousness/dream', methods=['POST'])
+    def trigger_dream():
+        """Trigger dream cycle for testing"""
+        try:
+            data = request.get_json() or {}
+            agent_id = data.get('agent_id')
+            cycles = data.get('cycles', 7)
+            
+            # Create event loop for async processing
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            
+            try:
+                result = loop.run_until_complete(
+                    swarm.trigger_dream_cycle(agent_id, cycles)
+                )
+                return jsonify({
+                    'success': True,
+                    'result': result,
+                    'timestamp': datetime.utcnow().isoformat()
+                })
+            finally:
+                loop.close()
+                
+        except Exception as e:
+            logger.error(f"Error triggering dream cycle: {e}")
+            return jsonify({'error': str(e)}), 500
+    
     return app
