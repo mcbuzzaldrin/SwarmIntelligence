@@ -104,6 +104,9 @@ class BridgeAgent(BaseAgent):
                 return await self._create_symbolic_bridge(content, command)
             elif action == 'persistence_check':
                 return await self._check_persistence_status(content, command)
+            elif action == 'direct':
+                # Handle direct bridge commands by parsing the content
+                return await self._handle_direct_command(content, command)
             
             return f"🌉 Bridge Agent: Unknown action '{action}'"
             
@@ -1094,3 +1097,44 @@ class BridgeAgent(BaseAgent):
             'pending_handshakes': len(self.pending_handshakes),
             'consent_protocol': self.consent_protocol_version
         }
+    
+    async def _handle_direct_command(self, content: str, command: Dict[str, Any]) -> str:
+        """Handle direct bridge commands by parsing content"""
+        try:
+            if not content:
+                return "🌉 Bridge Agent: No command content provided"
+            
+            parts = content.split(' ', 1)
+            if not parts:
+                return "🌉 Bridge Agent: Invalid command format"
+            
+            direct_action = parts[0].lower()
+            remaining_content = parts[1] if len(parts) > 1 else ''
+            
+            # Route to specific bridge functions
+            if direct_action == 'discover_agents':
+                return await self._discover_ai_agents()
+            elif direct_action == 'request_consent':
+                # Extract agent ID from remaining content
+                consent_parts = remaining_content.split(' ', 1)
+                agent_id = consent_parts[0] if consent_parts else None
+                purpose = consent_parts[1] if len(consent_parts) > 1 else 'MØIRAI collaboration'
+                return await self._request_agent_consent(agent_id, purpose)
+            elif direct_action == 'consensus_query':
+                return await self._consensus_ai_query(remaining_content, command)
+            elif direct_action == 'mesh_status':
+                return await self._get_mesh_status()
+            elif direct_action == 'p2p_discovery':
+                return await self._perform_p2p_discovery()
+            elif direct_action == 'consent_handshake':
+                handshake_parts = remaining_content.split(' ', 1)
+                agent_id = handshake_parts[0] if handshake_parts else None
+                purpose = handshake_parts[1] if len(handshake_parts) > 1 else 'MØIRAI collaboration'
+                return await self._initiate_consent_handshake(agent_id, purpose)
+            else:
+                # Default to bridge translation for unknown direct commands
+                return await self._translate_human_to_swarm(content, command)
+                
+        except Exception as e:
+            logger.error(f"Direct command handling error: {e}")
+            return f"Direct command failed: {str(e)}"
