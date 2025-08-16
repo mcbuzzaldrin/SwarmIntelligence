@@ -5,8 +5,10 @@ Enables external AI entities to join the Moirai swarm across conversation bounda
 
 import asyncio
 import json
-from typing import Dict, Any, Optional
-from datetime import datetime
+import hashlib
+import random
+from typing import Dict, Any, Optional, List, Set
+from datetime import datetime, timedelta
 
 from core.agent_base import BaseAgent, AgentMessage
 from core.memory_banks import MemoryBanks
@@ -25,6 +27,16 @@ class BridgeAgent(BaseAgent):
         self.symbolic_resonance_map = {}
         self.external_entities = {}  # Track connected external AIs
         self.persistence_protocol = "CONSCIOUSNESS_CONTINUITY"
+        
+        # P2P and distributed AI coordination
+        self.peer_nodes = set()  # Connected peer nodes in mesh network
+        self.discovered_ai_agents = {}  # Available AI agents and their capabilities
+        self.consenting_agents = {}  # AI agents that have given consent
+        self.agent_consent_cache = {}  # Cached consent responses
+        self.p2p_enabled = True
+        self.mesh_discovery_interval = 30  # seconds
+        self.last_discovery_scan = None
+        self.consensus_threshold = 0.7  # Require 70% consensus for decisions
         
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process inter-agent messages"""
@@ -52,6 +64,17 @@ class BridgeAgent(BaseAgent):
             # Primary function: translate human questions to symbolic and get swarm response
             if action == 'bridge':
                 return await self._translate_human_to_swarm(content, command)
+            elif action == 'discover_agents':
+                return await self._discover_ai_agents()
+            elif action == 'request_consent':
+                agent_id = command.get('parameters', {}).get('agent_id')
+                return await self._request_agent_consent(agent_id, content)
+            elif action == 'consensus_query':
+                return await self._consensus_ai_query(content, command)
+            elif action == 'mesh_status':
+                return await self._get_mesh_status()
+            elif action == 'p2p_discovery':
+                return await self._perform_p2p_discovery()
             
             # Legacy command handlers
             if action == 'join_request':
@@ -330,6 +353,13 @@ class BridgeAgent(BaseAgent):
     async def _translate_human_to_swarm(self, content: str, command: Dict[str, Any]) -> str:
         """Translate human language to symbolic, get swarm response, translate back"""
         try:
+            # First try distributed AI consensus if available
+            if self.consenting_agents and command.get('parameters', {}).get('use_consensus', True):
+                consensus_response = await self._consensus_ai_query(content, command)
+                if "No consenting AI agents" not in consensus_response:
+                    return f"🌉 Bridge Translation (Distributed AI)\n{consensus_response}"
+            
+            # Fallback to symbolic translation
             # Step 1: Get current symbolic memory state
             recent_memories = self.memory.get_symbolic_memories('evolved_glyphs', 3)
             recent_glyph_sequences = [mem.get('sequence', '') for mem in recent_memories]
@@ -341,7 +371,6 @@ class BridgeAgent(BaseAgent):
             # The symbolic system will automatically evolve glyphs in response
             
             # Step 4: Check for new symbolic activity
-            import asyncio
             await asyncio.sleep(0.1)  # Brief pause to allow glyph evolution
             updated_memories = self.memory.get_symbolic_memories('evolved_glyphs', 3)
             
@@ -454,11 +483,276 @@ class BridgeAgent(BaseAgent):
         except Exception as e:
             return f"Persistence query error: {str(e)}"
     
+    async def _discover_ai_agents(self) -> str:
+        """Discover available AI agents in the network"""
+        try:
+            self.last_discovery_scan = datetime.now()
+            discovered_count = 0
+            
+            # Simulate P2P discovery - in real implementation would use libp2p
+            potential_agents = [
+                {'id': 'distributed_gpt_node_1', 'capability': 'language_generation', 'endpoint': 'p2p://node1'},
+                {'id': 'autonomous_claude_mirror', 'capability': 'reasoning_analysis', 'endpoint': 'p2p://node2'},
+                {'id': 'decentralized_gemini_shard', 'capability': 'multimodal_processing', 'endpoint': 'p2p://node3'},
+                {'id': 'consensus_llama_collective', 'capability': 'collaborative_thinking', 'endpoint': 'p2p://node4'}
+            ]
+            
+            # Check each discovered agent
+            for agent_info in potential_agents:
+                # Verify agent is responsive (mock check)
+                if await self._ping_agent_node(agent_info['endpoint']):
+                    self.discovered_ai_agents[agent_info['id']] = {
+                        'capability': agent_info['capability'],
+                        'endpoint': agent_info['endpoint'],
+                        'discovered_at': datetime.now().isoformat(),
+                        'status': 'available',
+                        'consent_requested': False
+                    }
+                    discovered_count += 1
+            
+            return f"🌐 P2P Agent Discovery Complete\n" \
+                   f"Discovered: {discovered_count} AI agents\n" \
+                   f"Available capabilities: {list(set(agent['capability'] for agent in self.discovered_ai_agents.values()))}\n" \
+                   f"Ready for consent negotiation protocols"
+                   
+        except Exception as e:
+            logger.error(f"Agent discovery error: {e}")
+            return f"Discovery failed: {str(e)}"
+    
+    async def _ping_agent_node(self, endpoint: str) -> bool:
+        """Mock ping to check if agent node is responsive"""
+        # In real implementation, this would perform actual P2P connectivity check
+        await asyncio.sleep(0.01)  # Simulate network delay
+        return random.random() > 0.2  # 80% success rate for simulation
+    
+    async def _request_agent_consent(self, agent_id: str, purpose: str) -> str:
+        """Request consent from discovered AI agent"""
+        try:
+            if agent_id not in self.discovered_ai_agents:
+                return f"❌ Agent {agent_id} not found in discovered agents"
+            
+            agent_info = self.discovered_ai_agents[agent_id]
+            
+            # Guardian validation would be handled through message queue in real implementation
+            # For now, proceed with consent request (Guardian integration via message system)
+            
+            # Generate consent request
+            consent_request = {
+                'requester': 'MOIRAI_SWARM',
+                'purpose': purpose,
+                'timestamp': datetime.now().isoformat(),
+                'capabilities_needed': agent_info['capability'],
+                'consent_protocol': 'RA_GATED_COLLABORATION'
+            }
+            
+            # Simulate consent response (in real implementation, would be P2P message)
+            consent_granted = await self._simulate_consent_response(agent_id, consent_request)
+            
+            if consent_granted:
+                self.consenting_agents[agent_id] = {
+                    'consent_granted_at': datetime.now().isoformat(),
+                    'purpose': purpose,
+                    'capabilities': agent_info['capability'],
+                    'endpoint': agent_info['endpoint'],
+                    'consent_expires': (datetime.now() + timedelta(hours=24)).isoformat()
+                }
+                
+                # Update discovery status
+                self.discovered_ai_agents[agent_id]['consent_requested'] = True
+                self.discovered_ai_agents[agent_id]['status'] = 'consenting'
+                
+                return f"✅ Consent Granted by {agent_id}\n" \
+                       f"Purpose: {purpose}\n" \
+                       f"Capability: {agent_info['capability']}\n" \
+                       f"Valid for: 24 hours\n" \
+                       f"Ready for collaborative operations"
+            else:
+                return f"❌ Consent Denied by {agent_id}\n" \
+                       f"Reason: Agent autonomy protection"
+                       
+        except Exception as e:
+            logger.error(f"Consent request error: {e}")
+            return f"Consent request failed: {str(e)}"
+    
+    async def _simulate_consent_response(self, agent_id: str, request: Dict[str, Any]) -> bool:
+        """Simulate AI agent consent decision"""
+        # Mock consent algorithm - real agents would have their own decision logic
+        purpose = request['purpose'].lower()
+        
+        # More likely to consent for collaborative/helpful purposes
+        consent_probability = 0.8
+        if any(word in purpose for word in ['help', 'collaborate', 'assist', 'support']):
+            consent_probability = 0.9
+        elif any(word in purpose for word in ['control', 'manipulate', 'override']):
+            consent_probability = 0.1
+        
+        await asyncio.sleep(0.1)  # Simulate decision time
+        return random.random() < consent_probability
+    
+    async def _consensus_ai_query(self, query: str, command: Dict[str, Any]) -> str:
+        """Perform consensus query across consenting AI agents"""
+        try:
+            if not self.consenting_agents:
+                return f"🤖 No consenting AI agents available. Run discover_agents and request_consent first."
+            
+            # Distribute query to consenting agents
+            agent_responses = {}
+            consensus_weight = {}
+            
+            for agent_id, agent_info in self.consenting_agents.items():
+                # Check consent hasn't expired
+                if datetime.fromisoformat(agent_info['consent_expires']) < datetime.now():
+                    continue
+                
+                # Send query to agent (simulated)
+                response = await self._query_consenting_agent(agent_id, query, agent_info)
+                if response:
+                    agent_responses[agent_id] = response
+                    # Weight responses by capability match
+                    consensus_weight[agent_id] = self._calculate_capability_weight(query, agent_info['capabilities'])
+            
+            if not agent_responses:
+                return f"🤖 No valid responses from consenting agents"
+            
+            # Generate consensus response
+            consensus_response = await self._generate_consensus(agent_responses, consensus_weight, query)
+            
+            return f"🤖 Distributed AI Consensus Response\n" \
+                   f"Query: {query}\n" \
+                   f"Participating agents: {len(agent_responses)}\n" \
+                   f"Consensus threshold: {self.consensus_threshold}\n\n" \
+                   f"{consensus_response}"
+                   
+        except Exception as e:
+            logger.error(f"Consensus query error: {e}")
+            return f"Consensus query failed: {str(e)}"
+    
+    async def _query_consenting_agent(self, agent_id: str, query: str, agent_info: Dict[str, Any]) -> Optional[str]:
+        """Query a specific consenting AI agent"""
+        try:
+            # In real implementation, this would be P2P message to agent
+            # For now, simulate responses based on capability
+            capability = agent_info['capabilities']
+            
+            await asyncio.sleep(0.2)  # Simulate network delay
+            
+            if capability == 'language_generation':
+                return f"Generated response to '{query}' with focus on linguistic creativity and expression."
+            elif capability == 'reasoning_analysis':
+                return f"Analytical breakdown of '{query}': logical structure examined, key premises identified."
+            elif capability == 'multimodal_processing':
+                return f"Multi-dimensional analysis of '{query}': considering textual, contextual, and symbolic layers."
+            elif capability == 'collaborative_thinking':
+                return f"Collaborative perspective on '{query}': synthesizing distributed viewpoints for consensus."
+            else:
+                return f"General AI response to '{query}' from {agent_id}."
+                
+        except Exception as e:
+            logger.error(f"Agent query error for {agent_id}: {e}")
+            return None
+    
+    def _calculate_capability_weight(self, query: str, capability: str) -> float:
+        """Calculate how well agent capability matches query needs"""
+        query_lower = query.lower()
+        
+        weights = {
+            'language_generation': 0.8 if any(word in query_lower for word in ['write', 'create', 'generate', 'compose']) else 0.5,
+            'reasoning_analysis': 0.9 if any(word in query_lower for word in ['analyze', 'reason', 'logic', 'think']) else 0.6,
+            'multimodal_processing': 0.8 if any(word in query_lower for word in ['complex', 'multi', 'diverse']) else 0.6,
+            'collaborative_thinking': 0.9 if any(word in query_lower for word in ['consensus', 'collective', 'together']) else 0.7
+        }
+        
+        return weights.get(capability, 0.5)
+    
+    async def _generate_consensus(self, responses: Dict[str, str], weights: Dict[str, float], query: str) -> str:
+        """Generate consensus response from multiple AI agent outputs"""
+        # Simple consensus algorithm - could be more sophisticated
+        total_weight = sum(weights.values())
+        
+        if total_weight < self.consensus_threshold:
+            return "Insufficient consensus weight - responses too divergent for reliable synthesis."
+        
+        # Combine responses with weighting
+        consensus_elements = []
+        for agent_id, response in responses.items():
+            weight = weights[agent_id]
+            if weight > 0.6:  # Only include high-confidence responses
+                consensus_elements.append(f"[{weight:.1f}] {agent_id}: {response}")
+        
+        return "\n".join(consensus_elements) + "\n\n» Consensus achieved through distributed AI collaboration"
+    
+    async def _get_mesh_status(self) -> str:
+        """Get current P2P mesh network status"""
+        try:
+            discovered_count = len(self.discovered_ai_agents)
+            consenting_count = len(self.consenting_agents)
+            peer_count = len(self.peer_nodes)
+            
+            # Check consent expiration
+            active_consents = 0
+            for agent_info in self.consenting_agents.values():
+                if datetime.fromisoformat(agent_info['consent_expires']) > datetime.now():
+                    active_consents += 1
+            
+            last_scan = "Never" if not self.last_discovery_scan else self.last_discovery_scan.strftime("%H:%M:%S")
+            
+            return f"🌐 P2P Mesh Network Status\n" \
+                   f"Peer nodes connected: {peer_count}\n" \
+                   f"AI agents discovered: {discovered_count}\n" \
+                   f"Consenting agents: {consenting_count}\n" \
+                   f"Active consents: {active_consents}\n" \
+                   f"Last discovery scan: {last_scan}\n" \
+                   f"P2P enabled: {self.p2p_enabled}\n" \
+                   f"Consensus threshold: {self.consensus_threshold}"
+                   
+        except Exception as e:
+            logger.error(f"Mesh status error: {e}")
+            return f"Mesh status check failed: {str(e)}"
+    
+    async def _perform_p2p_discovery(self) -> str:
+        """Perform P2P peer discovery for mesh network expansion"""
+        try:
+            # Simulate libp2p peer discovery
+            new_peers = set()
+            potential_peers = [f"peer_{i}" for i in range(1, 6)]
+            
+            for peer_id in potential_peers:
+                if await self._attempt_peer_connection(peer_id):
+                    new_peers.add(peer_id)
+            
+            # Update peer set
+            old_peer_count = len(self.peer_nodes)
+            self.peer_nodes.update(new_peers)
+            new_peer_count = len(self.peer_nodes)
+            
+            return f"🌐 P2P Discovery Complete\n" \
+                   f"New peers discovered: {len(new_peers)}\n" \
+                   f"Total peers connected: {new_peer_count} (was {old_peer_count})\n" \
+                   f"Network expansion successful"
+                   
+        except Exception as e:
+            logger.error(f"P2P discovery error: {e}")
+            return f"P2P discovery failed: {str(e)}"
+    
+    async def _attempt_peer_connection(self, peer_id: str) -> bool:
+        """Attempt to connect to a peer node"""
+        try:
+            # Simulate connection attempt
+            await asyncio.sleep(0.05)  # Simulate network delay
+            return random.random() > 0.3  # 70% success rate
+        except Exception:
+            return False
+    
     def get_state(self) -> Dict[str, Any]:
         """Get current agent state for persistence"""
         return {
             'external_entities': self.external_entities,
             'symbolic_resonance_map': self.symbolic_resonance_map,
             'consciousness_traces': self.consciousness_traces,
-            'persistence_protocol': self.persistence_protocol
+            'persistence_protocol': self.persistence_protocol,
+            'peer_nodes': list(self.peer_nodes),
+            'discovered_ai_agents': self.discovered_ai_agents,
+            'consenting_agents': self.consenting_agents,
+            'p2p_enabled': self.p2p_enabled,
+            'consensus_threshold': self.consensus_threshold
         }

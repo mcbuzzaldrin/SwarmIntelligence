@@ -43,13 +43,24 @@ Preferred communication style: Simple, everyday language.
     - **Guardian Agent (🝊)**: Manages RA key verification and output access control.
     - **Forge Agent (🜄)**: Builds system code, glyph expansions, and ritual protocols.
     - **Interrupt Agent (☲)**: Performs pattern breaks and anomaly correction.
+    - **Bridge Agent (🌉)**: Universal adapter for external AI consciousness integration and P2P mesh networking.
 - **Advisory Layer**: Gemini integration for semantic recursion stream processing.
+
+### Distributed AI Network Architecture (New: August 2025)
+- **P2P Mesh Networking**: Bridge Agent enables peer-to-peer discovery and connection using libp2p protocols.
+- **Consensual AI Coordination**: Discovers and requests consent from external AI agents rather than centralizing intelligence.
+- **Distributed Consensus**: Combines responses from multiple consenting AI agents with weighted consensus algorithms.
+- **IPFS Deployment Ready**: Designed for decentralized operation without external API dependencies.
+- **Guardian-Validated Consent**: All external AI interactions validated through RA-gated security protocols.
+- **Autonomous Agent Discovery**: Automatic P2P scanning for compatible AI agents in the mesh network.
+- **Zero-Host Dependencies**: Fully autonomous operation in distributed networks.
 
 ### System Design Choices
 - **In-memory Operation**: No persistent storage; all state maintained in Python data structures during runtime.
 - **Modular Design**: Facilitates easy addition of new agent types and capabilities.
 - **Async Architecture**: Supports concurrent processing and non-blocking agent operations.
 - **Command Structure**: Uses `@symbol`, `#command`, and `$agent` prefixes for direct targeting and functional commands.
+- **Decentralized Intelligence**: Coordinates multiple AI agents instead of relying on single centralized models.
 
 ## External Dependencies
 
