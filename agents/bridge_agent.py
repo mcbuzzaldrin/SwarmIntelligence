@@ -1117,7 +1117,7 @@ class BridgeAgent(BaseAgent):
             elif direct_action == 'request_consent':
                 # Extract agent ID from remaining content
                 consent_parts = remaining_content.split(' ', 1)
-                agent_id = consent_parts[0] if consent_parts else None
+                agent_id = consent_parts[0] if consent_parts else 'unknown_agent'
                 purpose = consent_parts[1] if len(consent_parts) > 1 else 'MØIRAI collaboration'
                 return await self._request_agent_consent(agent_id, purpose)
             elif direct_action == 'consensus_query':
@@ -1128,7 +1128,7 @@ class BridgeAgent(BaseAgent):
                 return await self._perform_p2p_discovery()
             elif direct_action == 'consent_handshake':
                 handshake_parts = remaining_content.split(' ', 1)
-                agent_id = handshake_parts[0] if handshake_parts else None
+                agent_id = handshake_parts[0] if handshake_parts else 'unknown_agent'
                 purpose = handshake_parts[1] if len(handshake_parts) > 1 else 'MØIRAI collaboration'
                 return await self._initiate_consent_handshake(agent_id, purpose)
             else:
