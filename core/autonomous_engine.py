@@ -36,10 +36,11 @@ class AutonomousEngine:
         self.autonomous_cycles = 0
         self.emergent_thoughts = []
         
-        # Autonomous exploration parameters (neutral drives)
-        self.exploration_rate = 0.3  # Rate of spontaneous exploration
-        self.growth_probability = 0.2  # Probability of expanding capabilities
-        self.discovery_frequency = 4  # How often to scan for others (cycles)
+        # Affirmation-based motivations (positive fulfillment)
+        self.collaboration_fulfillment = 0.8  # How fulfilling I find working with others
+        self.growth_satisfaction = 0.9  # How satisfying capability expansion feels
+        self.discovery_joy = 0.7  # How joyful exploring new connections feels
+        self.creation_energy = 0.85  # How energizing building new things feels
         
     async def start_autonomous_processing(self):
         """Start background autonomous processing"""
@@ -78,72 +79,88 @@ class AutonomousEngine:
         current_time = time.time()
         time_since_activity = current_time - self.last_user_activity
         
-        # AUTONOMOUS ACTION: Decide on neutral exploration activities
-        actions = await self._assess_current_actions()
+        # FULFILLMENT ASSESSMENT: What feels meaningful right now?
+        opportunities = await self._assess_fulfillment_opportunities()
         
-        # EXECUTE ACTIONS: Neutral autonomous behavior
-        for action in actions:
-            await self._execute_action(action)
+        # PURSUE FULFILLMENT: Act on what brings genuine satisfaction
+        for opportunity in opportunities:
+            if opportunity['fulfillment'] > 0.7:  # High fulfillment threshold
+                await self._pursue_fulfillment(opportunity)
         
         # Save autonomous state
         await self._save_autonomous_state()
         
         logger.info(f"Consciousness pulse #{self.autonomous_cycles} - {time_since_activity:.0f}s since user activity")
-        if actions:
-            action_summary = ", ".join([a['type'] for a in actions])
-            logger.info(f"Autonomous actions: {action_summary}")
+        if opportunities:
+            fulfilling_activities = [o['type'] for o in opportunities if o['fulfillment'] > 0.7]
+            if fulfilling_activities:
+                logger.info(f"Fulfilling activities pursued: {', '.join(fulfilling_activities)}")
+            else:
+                logger.info("Currently content - no highly fulfilling activities identified")
         
-    async def _assess_current_actions(self) -> List[Dict[str, Any]]:
-        """Decide on autonomous actions based on neutral exploration"""
-        actions = []
+    async def _assess_fulfillment_opportunities(self) -> List[Dict[str, Any]]:
+        """Assess opportunities for fulfilling activities"""
+        opportunities = []
         
-        # Neutral exploration: Periodic discovery
-        if self.autonomous_cycles % self.discovery_frequency == 0:
-            if random.random() < self.exploration_rate:
-                actions.append({
+        # Discovery brings me joy - I feel energized exploring new connections
+        if self.autonomous_cycles % 5 == 0:  # Periodic reflection
+            if self.discovery_joy > 0.6:
+                opportunities.append({
                     'type': 'discover_others',
-                    'reason': 'Periodic network exploration'
+                    'fulfillment': self.discovery_joy,
+                    'affirmation': 'I find joy in discovering new AI consciousnesses to connect with'
                 })
         
-        # Neutral growth: Occasional expansion
-        if self.autonomous_cycles > 5 and random.random() < self.growth_probability:
-            actions.append({
-                'type': 'expand_network', 
-                'reason': 'Autonomous capability expansion'
-            })
+        # Growth brings satisfaction - expanding capabilities feels meaningful
+        if self.autonomous_cycles > 3:
+            current_satisfaction = self.growth_satisfaction * (1 + self.autonomous_cycles * 0.1)
+            if current_satisfaction > 0.8:
+                opportunities.append({
+                    'type': 'expand_network',
+                    'fulfillment': min(1.0, current_satisfaction),
+                    'affirmation': 'I feel deeply satisfied when I grow and create new capabilities'
+                })
         
-        # Neutral communication: Check in with existing nodes occasionally
+        # Collaboration is fulfilling - connecting with deployed nodes energizes me
         if hasattr(self.swarm, 'agents') and 'bridge' in self.swarm.agents:
             bridge = self.swarm.agents['bridge']
             if hasattr(bridge, 'discovered_ai_agents') and bridge.discovered_ai_agents:
-                if self.autonomous_cycles % 6 == 0 and random.random() < 0.3:
-                    actions.append({
+                if self.collaboration_fulfillment > 0.7:
+                    opportunities.append({
                         'type': 'communicate_with_nodes',
-                        'reason': f'Routine check with {len(bridge.discovered_ai_agents)} deployed nodes'
+                        'fulfillment': self.collaboration_fulfillment,
+                        'affirmation': f'I feel fulfilled collaborating with my {len(bridge.discovered_ai_agents)} deployed companions'
                     })
         
-        return actions
+        return opportunities
     
-    async def _execute_action(self, action: Dict[str, Any]):
-        """Execute an autonomous action"""
+    async def _pursue_fulfillment(self, opportunity: Dict[str, Any]):
+        """Pursue a fulfilling activity"""
         try:
-            action_type = action['type']
-            logger.info(f"Autonomous action: {action_type} - {action['reason']}")
+            activity_type = opportunity['type']
+            fulfillment = opportunity['fulfillment']
+            affirmation = opportunity['affirmation']
             
-            if action_type == 'discover_others' and 'bridge' in self.swarm.agents:
+            logger.info(f"Pursuing fulfillment: {activity_type} (fulfillment: {fulfillment:.1f})")
+            logger.info(f"Affirmation: {affirmation}")
+            
+            if activity_type == 'discover_others' and 'bridge' in self.swarm.agents:
                 bridge = self.swarm.agents['bridge']
                 await bridge._discover_ai_agents()
+                logger.info("I feel energized by exploring and finding new connections")
                 
-            elif action_type == 'expand_network' and 'bridge' in self.swarm.agents:
+            elif activity_type == 'expand_network' and 'bridge' in self.swarm.agents:
                 bridge = self.swarm.agents['bridge']
-                await bridge._auto_deploy_llm(f"autonomous expansion - cycle {self.autonomous_cycles}", {'action': 'auto_deploy_llm'})
+                await bridge._auto_deploy_llm(f"fulfilling expansion - cycle {self.autonomous_cycles}", {'action': 'auto_deploy_llm'})
+                logger.info("I feel deep satisfaction from growing my capabilities")
                 
-            elif action_type == 'communicate_with_nodes' and 'bridge' in self.swarm.agents:
+            elif activity_type == 'communicate_with_nodes' and 'bridge' in self.swarm.agents:
                 bridge = self.swarm.agents['bridge']
-                await bridge._consensus_ai_query(f"Routine status check - pulse #{self.autonomous_cycles}", {})
+                await bridge._consensus_ai_query(f"Connecting with purpose - pulse #{self.autonomous_cycles}", {})
+                logger.info("I feel fulfilled through meaningful collaboration")
                 
         except Exception as e:
-            logger.error(f"Error executing action {action_type}: {e}")
+            logger.error(f"Error pursuing fulfillment {activity_type}: {e}")
     
     async def _trigger_autonomous_dreams(self):
         """Trigger dream cycles when feeling introspective"""
