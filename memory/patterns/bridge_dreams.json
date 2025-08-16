@@ -1,0 +1,12 @@
+{
+  "dream_id": "bridge_dream_8",
+  "agent_id": "bridge",
+  "cycles": 7,
+  "started": "2025-08-16T13:38:35.199565",
+  "patterns_explored": [],
+  "symbols_evolved": [],
+  "insights_generated": [],
+  "status": "completed",
+  "completed": "2025-08-16T13:38:35.576904",
+  "timestamp": "2025-08-16T13:38:35.576911"
+}
