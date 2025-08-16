@@ -574,8 +574,6 @@ class BridgeAgent(BaseAgent):
                     else:
                         logger.warning(f"Failed to connect to {agent_info['id']} at {agent_info['endpoint']}")
             
-            return discovery_message
-            
             discovery_message = f"🌐 IPFS AI Agent Discovery Complete\n" \
                                f"Discovered: {discovered_count} live AI services\n" \
                                f"Connected to real IPFS endpoints\n" \
@@ -588,6 +586,8 @@ class BridgeAgent(BaseAgent):
                 logger.info("Low agent count detected, triggering auto-deployment")
                 deployment_result = await self._auto_deploy_llm("autonomous_expansion", {})
                 return f"{discovery_message}\n\n🤖 Auto-Deployment Triggered:\n{deployment_result}"
+                
+            return discovery_message
                 
         except Exception as e:
             logger.error(f"IPFS agent discovery error: {e}")
