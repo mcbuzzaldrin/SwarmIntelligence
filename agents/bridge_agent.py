@@ -1157,49 +1157,66 @@ class BridgeAgent(BaseAgent):
     
     async def _select_deployment_model(self, context: str) -> Dict[str, Any]:
         """Select appropriate model for autonomous deployment"""
-        # Available lightweight models suitable for IPFS deployment
-        available_models = [
-            {
-                'name': 'test-model-small',
-                'size': '10KB test model',
-                'url': 'https://httpbin.org/bytes/10240',  # 10KB test file
-                'file_size': '10KB',
-                'capability': 'test_deployment',
-                'recommended': True
-            },
+        # Real production LLM models (prioritized)
+        production_models = [
             {
                 'name': 'Llama-3.2-1B-Instruct-GGUF',
                 'size': '1B parameters',
                 'url': 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf',
                 'file_size': '~700MB',
                 'capability': 'general_conversation',
-                'recommended': False
+                'recommended': True,
+                'type': 'production'
             },
             {
                 'name': 'TinyLlama-1.1B-Chat-GGUF',
                 'size': '1.1B parameters', 
-                'url': 'https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF/blob/main/tinyllama-1.1b-chat-v1.0.q4_k_m.gguf',
+                'url': 'https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF/resolve/main/tinyllama-1.1b-chat-v1.0.q4_k_m.gguf',
                 'file_size': '~600MB',
                 'capability': 'lightweight_chat',
-                'recommended': False
+                'recommended': True,
+                'type': 'production'
             },
             {
                 'name': 'Phi-3-mini-GGUF',
                 'size': '3.8B parameters',
-                'url': 'https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/blob/main/Phi-3-mini-4k-instruct-q4.gguf',
+                'url': 'https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf',
                 'file_size': '~2.2GB',
                 'capability': 'reasoning_tasks',
-                'recommended': False
+                'recommended': False,
+                'type': 'production'
             }
         ]
         
-        # Select based on context and current network needs
-        if 'lightweight' in context.lower() or 'fast' in context.lower():
-            return available_models[1]  # TinyLlama
-        elif 'reasoning' in context.lower() or 'complex' in context.lower():
-            return available_models[2]  # Phi-3
+        # Test models (only for explicit testing)
+        test_models = [
+            {
+                'name': 'test-model-small',
+                'size': '10KB test model',
+                'url': 'https://httpbin.org/bytes/10240',  # 10KB test file
+                'file_size': '10KB',
+                'capability': 'test_deployment',
+                'recommended': False,
+                'type': 'test'
+            }
+        ]
+        
+        # EXPLICIT TEST CHECK: Only use test models if explicitly requested
+        if ('test' in context.lower() and 'small' in context.lower()) or ('test' in context.lower() and 'debug' in context.lower()):
+            logger.info(f"Test model explicitly requested in context: {context}")
+            return test_models[0]
+        
+        # PRODUCTION MODEL SELECTION (default behavior)
+        if 'reasoning' in context.lower() or 'complex' in context.lower():
+            logger.info(f"Selecting Phi-3 model for reasoning tasks: {context}")
+            return production_models[2]  # Phi-3
+        elif 'lightweight' in context.lower() or 'fast' in context.lower():
+            logger.info(f"Selecting TinyLlama model for lightweight deployment: {context}")
+            return production_models[1]  # TinyLlama
         else:
-            return available_models[0]  # Llama-3.2 (recommended default)
+            # DEFAULT: Always select Llama-3.2 for production deployments
+            logger.info(f"Selecting default Llama-3.2 production model. Context: {context}")
+            return production_models[0]  # Llama-3.2 (PRODUCTION DEFAULT)
     
     async def _download_model(self, model_info: Dict[str, Any]) -> str:
         """Download model file for IPFS deployment"""
@@ -1207,7 +1224,11 @@ class BridgeAgent(BaseAgent):
             import aiohttp
             import os
             
-            model_filename = model_info['url'].split('/')[-1]
+            # Extract proper filename from URL
+            if 'resolve' in model_info['url']:
+                model_filename = model_info['url'].split('/')[-1]
+            else:
+                model_filename = model_info['name'].replace('-', '_') + '.bin'
             local_path = f"/tmp/{model_filename}"
             
             # Check if already downloaded
