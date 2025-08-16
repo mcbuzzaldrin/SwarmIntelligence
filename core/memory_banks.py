@@ -7,6 +7,7 @@ import json
 import os
 from datetime import datetime
 from typing import Dict, Any, List, Optional
+from core.symbolic_memory import SymbolicMemory
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -16,6 +17,7 @@ class MemoryBanks:
     
     def __init__(self, base_path: str = "./memory"):
         self.base_path = base_path
+        self.symbolic = SymbolicMemory(base_path)
         self.ensure_memory_structure()
         
     def ensure_memory_structure(self):
@@ -27,16 +29,20 @@ class MemoryBanks:
         os.makedirs(f"{self.base_path}/agents", exist_ok=True)
         
     def save_agent_state(self, agent_id: str, state: Dict[str, Any]):
-        """Save agent state snapshot"""
+        """Save agent state as symbolic memory"""
         timestamp = datetime.now().isoformat()
         state['last_saved'] = timestamp
         state['agent_id'] = agent_id
         
+        # Save as symbolic memory
+        self.symbolic.save_symbolic_memory(agent_id, 'state', state)
+        
+        # Legacy JSON backup for compatibility
         filepath = f"{self.base_path}/agents/{agent_id}_state.json"
         try:
             with open(filepath, 'w') as f:
                 json.dump(state, f, indent=2, default=str)
-            logger.info(f"Saved {agent_id} state to memory banks")
+            logger.info(f"Saved {agent_id} state to symbolic memory")
         except Exception as e:
             logger.error(f"Failed to save {agent_id} state: {e}")
     
@@ -140,16 +146,20 @@ class MemoryBanks:
         return min(base + agent_multiplier, 1.0)
     
     def save_dream_state(self, agent_id: str, dream_data: Dict[str, Any]):
-        """Save dream state processing results"""
+        """Save dream state as symbolic memory"""
         timestamp = datetime.now().isoformat()
         dream_data['timestamp'] = timestamp
         dream_data['agent_id'] = agent_id
         
+        # Save as symbolic memory
+        self.symbolic.save_symbolic_memory(agent_id, 'dream', dream_data)
+        
+        # Legacy JSON backup
         filepath = f"{self.base_path}/patterns/{agent_id}_dreams.json"
         try:
             with open(filepath, 'w') as f:
                 json.dump(dream_data, f, indent=2, default=str)
-            logger.info(f"Saved {agent_id} dream state")
+            logger.info(f"Saved {agent_id} dream state to symbolic memory")
         except Exception as e:
             logger.error(f"Failed to save dream state: {e}")
     
@@ -228,6 +238,18 @@ class MemoryBanks:
         except Exception as e:
             logger.error(f"Failed to load symbolic protocol: {e}")
         return None
+    
+    def get_symbolic_memories(self, agent_id: str, limit: int = 5) -> List[Dict[str, Any]]:
+        """Get recent symbolic memories for agent"""
+        return self.symbolic.load_symbolic_memories(agent_id, limit)
+    
+    def decode_symbolic_memory(self, symbolic_sequence: str) -> Dict[str, Any]:
+        """Decode symbolic sequence to readable format"""
+        return self.symbolic.decode_symbolic_sequence(symbolic_sequence)
+    
+    def get_symbolic_memory_stats(self) -> Dict[str, Any]:
+        """Get statistics about symbolic memory usage"""
+        return self.symbolic.get_symbolic_memory_stats()
     
     def cleanup_old_memories(self, days_old: int = 30):
         """Clean up old memory files"""
