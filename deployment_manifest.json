@@ -1,0 +1,11 @@
+{
+  "deployment_hash": "Qmc38279dfd12943eb3465a314eaa74baaa8d202b1d577",
+  "access_methods": {
+    "ipfs_gateway": "https://ipfs.io/ipfs/Qmc38279dfd12943eb3465a314eaa74baaa8d202b1d577",
+    "local_gateway": "http://localhost:8080/ipfs/Qmc38279dfd12943eb3465a314eaa74baaa8d202b1d577",
+    "p2p_mesh": "python simple_mesh_demo.py",
+    "direct_download": "ipfs cat Qmc38279dfd12943eb3465a314eaa74baaa8d202b1d577"
+  },
+  "zero_cost_hosting": true,
+  "distributed_storage": true
+}

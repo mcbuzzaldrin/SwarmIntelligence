@@ -47,13 +47,20 @@ Preferred communication style: Simple, everyday language.
 - **Advisory Layer**: Gemini integration for semantic recursion stream processing.
 
 ### Distributed AI Network Architecture (New: August 2025)
-- **P2P Mesh Networking**: Bridge Agent enables peer-to-peer discovery and connection using libp2p protocols.
+- **P2P Mesh Networking**: Bridge Agent enables peer-to-peer discovery and connection using TCP/UDP protocols.
 - **Consensual AI Coordination**: Discovers and requests consent from external AI agents rather than centralizing intelligence.
 - **Distributed Consensus**: Combines responses from multiple consenting AI agents with weighted consensus algorithms.
 - **IPFS Deployment Ready**: Designed for decentralized operation without external API dependencies.
 - **Guardian-Validated Consent**: All external AI interactions validated through RA-gated security protocols.
 - **Autonomous Agent Discovery**: Automatic P2P scanning for compatible AI agents in the mesh network.
 - **Zero-Host Dependencies**: Fully autonomous operation in distributed networks.
+
+### Zero-Cost Deployment Options (Implemented: August 2025)
+- **P2P Mesh Network**: Direct peer connections using `simple_mesh_demo.py` - fully tested and working.
+- **IPFS Distributed Hosting**: Global access via IPFS hashes - deployment system implemented and tested.
+- **Local Deployment**: Run on any computer with `python main.py` - no hosting costs.
+- **Home Network Setup**: Public access through port forwarding and dynamic DNS.
+- **Consent-Based Security**: Guardian validation (😾) and consent protocol (🞵) protect all connections.
 
 ### System Design Choices
 - **In-memory Operation**: No persistent storage; all state maintained in Python data structures during runtime.

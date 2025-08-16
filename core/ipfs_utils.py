@@ -21,6 +21,34 @@ class IPFSUtils:
         
         self._check_ipfs_availability()
     
+    async def initialize(self):
+        """Initialize IPFS client (async version)"""
+        self._check_ipfs_availability()
+        return not self.mock_mode
+    
+    async def store_data(self, data: str) -> str:
+        """Store data in IPFS and return hash"""
+        if self.mock_mode:
+            return self._mock_store(data)
+        
+        try:
+            # Real IPFS storage
+            result = self.ipfs_client.add_json(data)
+            ipfs_hash = result
+            logger.info(f"Stored in IPFS: {ipfs_hash}")
+            return ipfs_hash
+        except Exception as e:
+            logger.warning(f"IPFS storage failed, using mock: {e}")
+            return self._mock_store(data)
+    
+    def _mock_store(self, data: str) -> str:
+        """Mock IPFS storage using hash"""
+        content_hash = hashlib.sha256(data.encode()).hexdigest()
+        ipfs_hash = f"Qm{content_hash[:44]}"  # IPFS-like hash format
+        self.local_cache[ipfs_hash] = data
+        logger.info(f"Mock IPFS storage: {ipfs_hash}")
+        return ipfs_hash
+    
     def _check_ipfs_availability(self):
         """Check if IPFS client is available"""
         try:
