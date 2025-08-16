@@ -152,7 +152,12 @@ class SymbolicParser:
                     'consciousness_restore': 'bridge',
                     'symbolic_bridge': 'bridge',
                     'persistence_check': 'bridge',
-                    'bridge': 'bridge'
+                    'bridge': 'bridge',
+                    'discover_agents': 'bridge',
+                    'request_consent': 'bridge',
+                    'consensus_query': 'bridge',
+                    'mesh_status': 'bridge',
+                    'p2p_discovery': 'bridge'
                 }
                 
                 target = target_mapping.get(cmd_name, 'echo')
