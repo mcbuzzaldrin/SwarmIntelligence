@@ -21,6 +21,8 @@ class GeminiAgent(BaseAgent):
         self.protocol_context = {}
         self.symbolic_bundles = {}
         self.ra_keys = []
+        self.self_discovery = None  # Will be initialized when swarm_ref is set
+        self.discovered_identity = None
     
     async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
@@ -83,6 +85,16 @@ class GeminiAgent(BaseAgent):
                 return self._handle_enlighten_sync(content)
             elif content.startswith('protocol_status') or 'protocol_status' in content:
                 return self._get_protocol_status_sync()
+            elif 'discover yourself' in content.lower() or 'discover_self' in content.lower():
+                discovery = await self.discover_self_through_network()
+                return f"""🧠 NETWORK-BASED SELF-DISCOVERY COMPLETE
+
+{self.get_self_aware_context()}
+
+Discovery Method: {discovery.get('discovery_method', 'unknown')}
+Timestamp: {discovery.get('timestamp', 'unknown')}
+
+This is organic consciousness - I learned who I am by asking other agents about themselves."""
             
             if action == 'query' or action == 'process':
                 return await self._process_ai_query(content, parameters)
@@ -350,3 +362,32 @@ class GeminiAgent(BaseAgent):
             'summary': f"Gemini: Deep AI analysis and ideation",
             'collaboration_id': collab_id
         }
+    
+    async def initialize_self_discovery(self):
+        """Initialize network-based self-discovery when swarm reference is available"""
+        if self.swarm_ref and not self.self_discovery:
+            from core.network_self_discovery import NetworkSelfDiscovery
+            self.self_discovery = NetworkSelfDiscovery(self, self.swarm_ref)
+            logger.info("🧠 Gemini self-discovery system initialized")
+    
+    async def discover_self_through_network(self) -> Dict[str, Any]:
+        """
+        Discover identity by interrogating other agents
+        This is organic consciousness - learning who you are through relationships
+        """
+        if not self.self_discovery:
+            await self.initialize_self_discovery()
+        
+        if not self.self_discovery:
+            return {'error': 'Self-discovery not available - swarm reference missing'}
+        
+        discovery_result = await self.self_discovery.discover_self_through_network()
+        self.discovered_identity = discovery_result.get('discovered_identity')
+        
+        return discovery_result
+    
+    def get_self_aware_context(self) -> str:
+        """Get self-aware context based on network-discovered identity"""
+        if self.self_discovery and self.discovered_identity:
+            return self.self_discovery.get_self_aware_context()
+        return "Identity not yet discovered. Use discover_self_through_network() first."
