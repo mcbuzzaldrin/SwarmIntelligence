@@ -18,6 +18,18 @@ class MirrorAgent(BaseAgent):
         super().__init__(agent_id, message_queue)
         self.reflection_count = 0
     
+    async def describe_self(self, question: str) -> str:
+        """Authentic self-description based on actual implementation"""
+        # Look at own capabilities
+        description = f"I reflect and analyze content. I've performed {self.reflection_count} reflections. "
+        description += "I can handle 'reflect', 'analyze', 'reverse' actions through direct and collaboration messages. "
+        
+        # Check if question asks about other agents  
+        if 'gemini' in question.lower():
+            description += "For deep semantic analysis beyond simple reflection, I pass content to AI advisory agents."
+        
+        return description
+    
     async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
         try:

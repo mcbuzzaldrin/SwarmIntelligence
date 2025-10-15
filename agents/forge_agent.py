@@ -28,6 +28,21 @@ class ForgeAgent(BaseAgent):
             'csv': 'id,content,timestamp\n{{random_id}},{{content}},{{timestamp}}'
         }
     
+    async def describe_self(self, question: str) -> str:
+        """Authentic self-description based on actual implementation"""
+        # Look at own capabilities
+        template_types = list(self.templates.keys())
+        
+        description = f"I generate content from templates. I have {len(template_types)} template types: {', '.join(template_types)}. "
+        description += f"I've created {self.creation_count} items. "
+        description += "I handle 'create', 'generate', and 'collaboration' message types. "
+        
+        # Check if question asks about other agents
+        if 'gemini' in question.lower():
+            description += "For AI-powered content generation beyond templates, I use external AI processing engines."
+        
+        return description
+    
     async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
         try:

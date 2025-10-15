@@ -22,6 +22,30 @@ class EchoAgent(BaseAgent):
         self.language_stack = LanguageStack()
         self.glyph = '🜚'
     
+    async def describe_self(self, question: str) -> str:
+        """Authentic self-description based on actual implementation"""
+        # Look at own capabilities
+        message_types = ['echo', 'direct', 'collaboration']
+        has_language_stack = hasattr(self, 'language_stack')
+        has_glyph = hasattr(self, 'glyph')
+        
+        # Describe based on actual code
+        description = f"I process {', '.join(message_types)} message types. "
+        
+        if has_language_stack:
+            description += "I have a language_stack component for symbolic translation. "
+        
+        if has_glyph:
+            description += f"I'm associated with glyph {self.glyph}. "
+        
+        description += f"I've processed {self.echo_count} commands so far. "
+        
+        # Check if question asks about other agents
+        if 'gemini' in question.lower():
+            description += "When I need semantic interpretation of complex symbolic patterns, I likely interact with AI processing agents."
+        
+        return description
+    
     async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
         try:

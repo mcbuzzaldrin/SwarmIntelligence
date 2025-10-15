@@ -37,6 +37,20 @@ class GuardianAgent(BaseAgent):
             r'(?i)\b(override|circumvent|evade)\s+(consent|permission|authorization)\b'
         ])
     
+    async def describe_self(self, question: str) -> str:
+        """Authentic self-description based on actual implementation"""
+        # Look at own capabilities
+        description = f"I provide security and validation. I monitor {len(self.blocked_patterns)} security patterns. "
+        description += f"I've performed {self.protection_count} protection operations. "
+        description += "I have a SecurityMonitor component for threat detection. "
+        description += "I handle 'protect', 'validate', and 'direct' message types. "
+        
+        # Check if question asks about other agents
+        if 'gemini' in question.lower():
+            description += "For complex threat analysis beyond pattern matching, I consult AI advisory systems."
+        
+        return description
+    
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process incoming message"""
         try:

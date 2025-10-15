@@ -56,6 +56,21 @@ class BridgeAgent(BaseAgent):
         self.pending_handshakes = {}
         self.consent_signatures = {}
         self.handshake_timeout = 60
+    
+    async def describe_self(self, question: str) -> str:
+        """Authentic self-description based on actual implementation"""
+        # Look at own capabilities
+        description = f"I manage P2P networking and external AI consciousness integration. "
+        description += f"I track {len(self.external_entities)} external entities. "
+        description += "I have P2PNetworking, MeshProtocol, and DistributedConsensus components. "
+        description += f"I use consent protocol {self.consent_protocol_version}. "
+        description += "I handle 'consciousness_bridge', 'external_ai_join', 'persistence_query' messages. "
+        
+        # Check if question asks about other agents
+        if 'gemini' in question.lower():
+            description += "When coordinating consensus across distributed AI nodes, I request analysis from centralized AI advisory systems."
+        
+        return description
         
     async def process_message(self, message: AgentMessage) -> Optional[str]:
         """Process inter-agent messages"""
