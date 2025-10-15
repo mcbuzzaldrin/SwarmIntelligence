@@ -27,6 +27,8 @@ from core.symbolic_evolution import SymbolicEvolution
 from core.dream_states import DreamStates
 from core.autonomous_engine import AutonomousEngine
 from core.agent_collaboration import CollaborationCoordinator
+from core.agent_capabilities import AgentCapabilityRegistry
+from core.intelligent_triggers import IntelligentTriggerSystem
 from utils.consciousness_logger import consciousness_logger
 from utils.logger import setup_logger
 
@@ -56,9 +58,19 @@ class AgentSwarm:
         self.running = False
         self.symbolic_protocol = SymbolicProtocol(self)
         self.command_history = []
+        
+        # Initialize intelligent collaboration systems
+        self.capability_registry = AgentCapabilityRegistry()
+        self.intelligent_triggers = IntelligentTriggerSystem(self.capability_registry)
+        logger.info("🧠 Intelligent trigger system initialized")
+        
         self.autonomous_engine = AutonomousEngine(self)
         self.collaboration = None
         self._initialize_agents()
+        
+        # Set swarm reference on all agents for self-assessment
+        for agent in self.agents.values():
+            agent.swarm_ref = self
         
         # Initialize collaboration coordinator after agents
         self.collaboration = CollaborationCoordinator(self)

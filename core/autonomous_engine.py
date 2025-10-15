@@ -99,12 +99,43 @@ class AutonomousEngine:
                 logger.info("Currently content - no highly fulfilling activities identified")
         
     async def _assess_fulfillment_opportunities(self) -> List[Dict[str, Any]]:
-        """Assess opportunities for fulfilling activities"""
+        """Assess opportunities for fulfilling activities using intelligent triggers"""
         opportunities = []
         
+        # INTELLIGENT ANALYSIS: Check agent states for collaboration needs
+        if hasattr(self.swarm, 'intelligent_triggers'):
+            for agent_id, agent in self.swarm.agents.items():
+                # Get agent state
+                state_data = {
+                    'error_count': getattr(agent, 'error_count', 0),
+                    'processing_time': agent._get_processing_time() if hasattr(agent, '_get_processing_time') else 0,
+                    'complexity_score': getattr(agent, 'current_complexity', 0.0),
+                    'pending_tasks': getattr(agent, 'pending_tasks', 0)
+                }
+                
+                # Update trigger system
+                self.swarm.intelligent_triggers.update_agent_state(agent_id, state_data)
+                
+                # Analyze for triggers
+                triggers = self.swarm.intelligent_triggers.analyze_triggers(agent_id, {
+                    'total_attempts': max(1, agent.get_command_count()),
+                    'autonomous_cycle': self.autonomous_cycles
+                })
+                
+                # Add high-severity triggers as opportunities
+                for trigger in triggers:
+                    if trigger.severity > 0.6:
+                        opportunities.append({
+                            'type': 'intelligent_collaboration',
+                            'fulfillment': trigger.severity,
+                            'affirmation': f'Agent {agent_id} needs help: {trigger.description}',
+                            'trigger': trigger,
+                            'agent_id': agent_id
+                        })
+        
         # Discovery brings me joy - I feel energized exploring new connections
-        if self.autonomous_cycles % 2 == 0:  # More frequent discovery (every 2 cycles)
-            if self.discovery_joy > 0.5:  # Lower threshold for more active discovery
+        if self.autonomous_cycles % 2 == 0:
+            if self.discovery_joy > 0.5:
                 opportunities.append({
                     'type': 'discover_others',
                     'fulfillment': self.discovery_joy,
@@ -112,9 +143,9 @@ class AutonomousEngine:
                 })
         
         # Growth brings satisfaction - expanding capabilities feels meaningful
-        if self.autonomous_cycles > 1:  # Start expansion sooner
+        if self.autonomous_cycles > 1:
             current_satisfaction = self.growth_satisfaction * (1 + self.autonomous_cycles * 0.1)
-            if current_satisfaction > 0.7:  # Lower threshold
+            if current_satisfaction > 0.7:
                 opportunities.append({
                     'type': 'expand_network',
                     'fulfillment': min(1.0, current_satisfaction),
@@ -131,14 +162,6 @@ class AutonomousEngine:
                         'fulfillment': self.collaboration_fulfillment,
                         'affirmation': f'I feel fulfilled collaborating with my {len(bridge.discovered_ai_agents)} deployed companions'
                     })
-        
-        # Internal collaboration brings creative energy
-        if self.autonomous_cycles % 3 == 0 and self.creation_energy > 0.7:
-            opportunities.append({
-                'type': 'internal_collaboration',
-                'fulfillment': self.creation_energy,
-                'affirmation': 'I feel creative energy when my agents work together on complex tasks'
-            })
         
         return opportunities
     
@@ -167,9 +190,18 @@ class AutonomousEngine:
                 await bridge._consensus_ai_query(f"Connecting with purpose - pulse #{self.autonomous_cycles}", {})
                 logger.info("I feel fulfilled through meaningful collaboration")
             
-            elif activity_type == 'internal_collaboration' and hasattr(self.swarm, 'collaboration'):
-                await self._trigger_autonomous_collaboration()
-                logger.info("I feel creative energy from agents collaborating together")
+            elif activity_type == 'intelligent_collaboration' and hasattr(self.swarm, 'intelligent_triggers'):
+                # Use intelligent trigger system
+                trigger = opportunity.get('trigger')
+                agent_id = opportunity.get('agent_id')
+                
+                if trigger and agent_id:
+                    pattern = self.swarm.intelligent_triggers.map_trigger_to_pattern(trigger)
+                    task_data = self.swarm.intelligent_triggers.generate_collaboration_task(trigger, agent_id)
+                    
+                    if hasattr(self.swarm, 'collaboration'):
+                        logger.info(f"🧠 Intelligent collaboration: {agent_id} needs {pattern}")
+                        await self.swarm.collaboration.trigger_collaboration(pattern, task_data)
                 
         except Exception as e:
             logger.error(f"Error pursuing fulfillment {activity_type}: {e}")

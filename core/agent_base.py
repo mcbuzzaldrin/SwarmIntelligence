@@ -33,6 +33,13 @@ class BaseAgent(ABC):
         self.last_activity = datetime.utcnow()
         self.command_count = 0
         self.loop_task = None
+        
+        # Self-assessment tracking
+        self.error_count = 0
+        self.processing_start_time = None
+        self.current_complexity = 0.0
+        self.pending_tasks = 0
+        self.swarm_ref = None  # Will be set by swarm during initialization
     
     @abstractmethod
     async def process_message(self, message: AgentMessage) -> Optional[Any]:
@@ -121,3 +128,50 @@ class BaseAgent(ABC):
         """Increment command counter"""
         self.command_count += 1
         self.last_activity = datetime.utcnow()
+    
+    async def self_assess_and_collaborate(self, context: Dict[str, Any]) -> Optional[Any]:
+        """Self-assess current state and trigger collaboration if needed"""
+        if not self.swarm_ref or not hasattr(self.swarm_ref, 'intelligent_triggers'):
+            return None
+        
+        # Update state for trigger system
+        state_data = {
+            'error_count': self.error_count,
+            'processing_time': self._get_processing_time(),
+            'complexity_score': self.current_complexity,
+            'pending_tasks': self.pending_tasks,
+            'capabilities_used': context.get('capabilities_used', [])
+        }
+        
+        self.swarm_ref.intelligent_triggers.update_agent_state(self.agent_id, state_data)
+        
+        # Check if collaboration is needed
+        result = await self.swarm_ref.intelligent_triggers.check_and_trigger_collaboration(
+            self.agent_id, context, self.swarm_ref
+        )
+        
+        return result
+    
+    def _get_processing_time(self) -> float:
+        """Get current processing time"""
+        if self.processing_start_time:
+            return (datetime.utcnow() - self.processing_start_time).total_seconds()
+        return 0.0
+    
+    def start_processing(self):
+        """Mark start of processing"""
+        self.processing_start_time = datetime.utcnow()
+    
+    def end_processing(self, success: bool = True):
+        """Mark end of processing"""
+        if not success:
+            self.error_count += 1
+        self.processing_start_time = None
+    
+    def set_complexity(self, complexity: float):
+        """Set current task complexity"""
+        self.current_complexity = complexity
+    
+    def reset_error_count(self):
+        """Reset error count"""
+        self.error_count = 0
