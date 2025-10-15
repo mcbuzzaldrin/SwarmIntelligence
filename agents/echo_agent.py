@@ -21,7 +21,7 @@ class EchoAgent(BaseAgent):
         self.language_stack = LanguageStack()
         self.glyph = '🜚'
     
-    async def process_message(self, message: AgentMessage) -> Optional[str]:
+    async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
         try:
             payload = message.payload

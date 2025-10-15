@@ -6,7 +6,8 @@ Enables autonomous inter-agent communication and teamwork
 import asyncio
 from typing import Dict, List, Any, Optional
 from datetime import datetime
-from core.message_queue import MessageQueue, AgentMessage
+from core.message_queue import MessageQueue
+from core.agent_base import AgentMessage
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)

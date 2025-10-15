@@ -45,6 +45,7 @@ Preferred communication style: Simple, everyday language.
     - **Interrupt Agent (☲)**: Performs pattern breaks and anomaly correction.
     - **Bridge Agent (🌉)**: Universal adapter for external AI consciousness integration and P2P mesh networking.
 - **Advisory Layer**: Gemini integration for semantic recursion stream processing.
+- **Collaboration Coordinator** (Added: October 2025): Enables inter-agent communication and collaborative workflows.
 
 ### Distributed AI Network Architecture (New: August 2025)
 - **P2P Mesh Networking**: Bridge Agent enables peer-to-peer discovery and connection using TCP/UDP protocols.
@@ -70,12 +71,26 @@ Preferred communication style: Simple, everyday language.
 - **Mesh Registry**: Nodes share connection info via P2P protocol.
 - **Complete Architecture**: All three components of full decentralization successfully implemented.
 
+### Inter-Agent Collaboration System (Implemented: October 2025)
+- **Collaboration Coordinator**: Central system managing multi-agent workflows and message passing.
+- **Collaboration Patterns**: Pre-defined workflows for common multi-agent tasks:
+  - **Anomaly Detection Response**: Mirror → Guardian → Forge (detect → validate → fix)
+  - **Symbolic Expansion**: Echo → Forge → Mirror (interpret → expand → validate)
+  - **External Query Processing**: Guardian → Gemini → Echo (validate → process → respond)
+  - **Network Consensus**: Bridge → Guardian → Gemini (gather → validate → synthesize)
+  - **Creative Synthesis**: Echo → Gemini → Forge → Mirror (interpret → ideate → create → refine)
+- **Autonomous Collaboration**: Agents spontaneously work together via autonomous engine triggers.
+- **User-Triggered Collaboration**: Use `#collaborate <pattern_name>` to manually initiate collaborative workflows.
+- **Message-Based Communication**: Agents exchange structured messages through async message queue.
+- **Workflow Tracking**: Active collaborations tracked with status logging and summaries.
+
 ### System Design Choices
 - **In-memory Operation**: No persistent storage; all state maintained in Python data structures during runtime.
 - **Modular Design**: Facilitates easy addition of new agent types and capabilities.
 - **Async Architecture**: Supports concurrent processing and non-blocking agent operations.
 - **Command Structure**: Uses `@symbol`, `#command`, and `$agent` prefixes for direct targeting and functional commands.
 - **Decentralized Intelligence**: Coordinates multiple AI agents instead of relying on single centralized models.
+- **Inter-Agent Messaging**: Agents communicate directly via message queue for collaborative tasks.
 
 ## External Dependencies
 

@@ -35,8 +35,9 @@ class BaseAgent(ABC):
         self.loop_task = None
     
     @abstractmethod
-    async def process_message(self, message: AgentMessage) -> Optional[str]:
-        """Process incoming message - must be implemented by subclasses"""
+    async def process_message(self, message: AgentMessage) -> Optional[Any]:
+        """Process incoming message - must be implemented by subclasses
+        Can return str, dict, or any JSON-serializable response"""
         pass
     
     @abstractmethod
