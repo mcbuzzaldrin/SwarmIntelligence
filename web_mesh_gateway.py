@@ -205,8 +205,10 @@ async def demo_web_mesh():
         print(f"✅ Auto-discovery of mesh peers")
         print(f"✅ Direct P2P connections")
         
-        print(f"\n⏱️ Running for 60 seconds...")
-        await asyncio.sleep(60)
+        print(f"\n⏱️ Gateway running continuously (press Ctrl+C to stop)...")
+        # Keep running indefinitely
+        while True:
+            await asyncio.sleep(3600)  # Sleep in 1-hour intervals to keep event loop active
         
     except KeyboardInterrupt:
         print("\n⚠️ Interrupted by user")
