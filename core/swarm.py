@@ -175,6 +175,7 @@ class AgentSwarm:
                     'action': parsed_command.get('action', '')
                 }
                 complexity_score = self.intelligent_triggers.calculate_complexity_score(context)
+                logger.info(f"🔍 Complexity score: {complexity_score:.2f} (threshold: {self.intelligent_triggers.trigger_thresholds['complexity']})")
                 
                 # Update agent state with current command context
                 self.intelligent_triggers.update_agent_state(target_agent, {
@@ -184,11 +185,13 @@ class AgentSwarm:
                 })
                 
                 # Check for collaboration triggers
+                logger.info(f"🔍 Checking collaboration triggers for {target_agent}...")
                 collab_result = await self.intelligent_triggers.check_and_trigger_collaboration(
                     agent_id=target_agent,
                     context=context,
                     swarm=self
                 )
+                logger.info(f"🔍 Collaboration result: {collab_result is not None}")
                 
                 if collab_result:
                     # Use collaboration result as response
