@@ -130,7 +130,7 @@ class CollaborationCoordinator:
         
         # Create compression symbol for this collaboration pattern
         if responses and len(responses) >= 2:
-            symbol = await self._create_compression_symbol(workflow, task_data, responses)
+            symbol = await self._create_compression_symbol(workflow, data, responses)
             if symbol:
                 logger.info(f"🔮 Created compression symbol: {symbol['glyph']} = {symbol['pattern']}")
         
