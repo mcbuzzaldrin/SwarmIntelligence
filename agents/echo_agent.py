@@ -5,6 +5,7 @@ MØIRAI Top Language layer - "10-second felt sense" legibility
 """
 
 from typing import Dict, Any, Optional
+from datetime import datetime
 from core.agent_base import BaseAgent, AgentMessage
 from core.language_stack import LanguageStack
 from services.gemini_service import gemini_service
@@ -38,6 +39,17 @@ class EchoAgent(BaseAgent):
             elif message_type == 'collaboration':
                 logger.info(f"🤝 Echo Agent: Collaboration step {payload.get('step')}/{payload.get('total_steps')}")
                 result = await self._handle_collaboration(payload)
+                
+                # Send response back to collaboration coordinator
+                response_msg = AgentMessage(
+                    from_agent=self.agent_id,
+                    to_agent='collaboration_coordinator',
+                    message_type='collaboration_response',
+                    payload={'response': result},
+                    timestamp=datetime.utcnow()
+                )
+                await self.message_queue.send_message(response_msg)
+                logger.info(f"  ✓ Sent collaboration response back to coordinator")
                 
                 next_agent = payload.get('next_agent')
                 if next_agent:
