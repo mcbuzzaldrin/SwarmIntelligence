@@ -131,6 +131,13 @@ class BaseAgent(ABC):
         self.command_count += 1
         self.last_activity = datetime.utcnow()
     
+    def introspect(self) -> Dict[str, Any]:
+        """Self-discover capabilities and system state through introspection"""
+        if not self.swarm_ref or not hasattr(self.swarm_ref, 'introspection'):
+            return {'error': 'Introspection not available'}
+        
+        return self.swarm_ref.introspection.introspect_full_system(self.agent_id)
+    
     async def self_assess_and_collaborate(self, context: Dict[str, Any]) -> Optional[Any]:
         """Self-assess current state and trigger collaboration if needed"""
         if not self.swarm_ref or not hasattr(self.swarm_ref, 'intelligent_triggers'):
