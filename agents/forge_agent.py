@@ -115,7 +115,7 @@ class ForgeAgent(BaseAgent):
         # Check if AI generation is requested and available
         if use_ai and gemini_service.is_available():
             content_type = parameters.get('content_type', 'text')
-            ai_generated = await gemini_service.generate_creative_content(content, content_type)
+            ai_generated = await gemini_service.generate_creative_content(content, content_type, agent_context='forge')
             return f"Forge Creation #{self.creation_count} (AI-Generated):\n\n{ai_generated}"
         
         # Fall back to basic content creation
@@ -272,10 +272,10 @@ class ForgeAgent(BaseAgent):
         collab_id = payload.get('collaboration_id', 'unknown')
         
         if isinstance(data, str):
-            created = await self._create_content(data, {'complexity': 'high', 'ai': True})
+            created = await self._create_content(data, {'complexity': 'high', 'ai': True, 'agent_context': 'forge'})
         elif isinstance(data, dict):
             content = data.get('result', '') or data.get('response', '') or str(data)
-            created = await self._create_content(content, {'complexity': 'high', 'ai': True})
+            created = await self._create_content(content, {'complexity': 'high', 'ai': True, 'agent_context': 'forge'})
         else:
             created = f"Forge creation: {str(data)}"
         
