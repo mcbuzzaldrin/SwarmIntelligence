@@ -25,6 +25,20 @@ class SymbolicParser:
     def __init__(self):
         self.ast_builder = ASTBuilder()
         self._init_token_patterns()
+        self._init_glyph_mappings()
+    
+    def _init_glyph_mappings(self):
+        """Initialize glyph-to-agent mappings"""
+        self.glyph_to_agent = {
+            '🜚': 'echo',
+            '⚯': 'mirror',
+            '🝊': 'guardian',
+            '🜄': 'forge',
+            '☲': 'interrupt',
+            '🔯': 'gemini',
+            '🤖': 'openai',
+            '🌉': 'bridge'
+        }
     
     def _init_token_patterns(self):
         """Initialize token pattern matching"""
@@ -91,10 +105,16 @@ class SymbolicParser:
             
             # Direct symbolic prefix detection
             if command_trimmed.startswith('@'):
-                # @agent commands
+                # @agent commands - support both names and glyphs
                 parts = command_trimmed.split(' ', 1)
-                agent_name = parts[0][1:].lower()  # Remove @ prefix
+                agent_identifier = parts[0][1:]  # Remove @ prefix
                 content = parts[1] if len(parts) > 1 else ''
+                
+                # Try glyph-to-agent mapping first, then fallback to lowercase name
+                if agent_identifier in self.glyph_to_agent:
+                    agent_name = self.glyph_to_agent[agent_identifier]
+                else:
+                    agent_name = agent_identifier.lower()
                 
                 return {
                     'type': 'symbol',
