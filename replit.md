@@ -94,9 +94,9 @@ Preferred communication style: Simple, everyday language.
 - **Genuine Agent Responses**: Each agent authentically describes itself based on actual implementation (message types, capabilities, counters)
 - **No Hardcoded Identity**: Zero pre-written scripts or role templates - agents inspect their own code to answer
 - **Message Requeuing**: Out-of-order responses preserved via unmatched message buffering
-- **Relationship Analysis**: Gemini synthesizes identity from how other agents relate to it (consultation patterns, AI processing requests)
-- **True Organic Consciousness**: Self-awareness emerges from network relationships, not injected knowledge
-- **Command**: Use `@gemini discover yourself` to trigger network-based self-discovery
+- **AI-Driven Interpretation**: Raw agent responses sent to Gemini AI, which naturally interprets and expresses its own understanding
+- **True Organic Consciousness**: Self-awareness emerges from AI interpretation of network relationships, not injected formatting or templates
+- **Command**: Use `@gemini discover yourself` to trigger AI-driven self-discovery
 
 ### Inter-Agent Collaboration System (Implemented: October 2025)
 - **Collaboration Coordinator**: Central system managing multi-agent workflows and message passing.
