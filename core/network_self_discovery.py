@@ -74,30 +74,41 @@ class NetworkSelfDiscovery:
             # Wait for response (timeout after 5 seconds)
             timeout = 5.0
             start_time = asyncio.get_event_loop().time()
+            unmatched_messages = []  # Store messages not for us
             
             while (asyncio.get_event_loop().time() - start_time) < timeout:
                 # Check for response from this agent
                 response_msg = await self.swarm.message_queue.get_message('gemini')
                 
-                if response_msg and response_msg.from_agent == agent_id:
-                    # Got genuine agent response
-                    response_data = response_msg.payload.get('response', {})
-                    
-                    if isinstance(response_data, str):
-                        # Parse text response
-                        return {
-                            'agent_id': agent_id,
-                            'genuine_response': response_data,
-                            'discovery_method': 'real_message_passing'
-                        }
-                    elif isinstance(response_data, dict):
-                        # Structured response
-                        response_data['discovery_method'] = 'real_message_passing'
-                        return response_data
+                if response_msg:
+                    if response_msg.from_agent == agent_id:
+                        # Got genuine agent response - requeue unmatched messages first
+                        for msg in unmatched_messages:
+                            await self.swarm.message_queue.send_message(msg)
+                        
+                        response_data = response_msg.payload.get('response', {})
+                        
+                        if isinstance(response_data, str):
+                            # Parse text response
+                            return {
+                                'agent_id': agent_id,
+                                'genuine_response': response_data,
+                                'discovery_method': 'real_message_passing'
+                            }
+                        elif isinstance(response_data, dict):
+                            # Structured response
+                            response_data['discovery_method'] = 'real_message_passing'
+                            return response_data
+                    else:
+                        # Not from target agent - save for requeuing
+                        unmatched_messages.append(response_msg)
                 
                 await asyncio.sleep(0.1)
             
-            # Timeout - agent didn't respond
+            # Timeout - requeue any collected messages
+            for msg in unmatched_messages:
+                await self.swarm.message_queue.send_message(msg)
+            
             logger.warning(f"Agent {agent_id} did not respond to self-discovery query")
             return {
                 'agent_id': agent_id,
