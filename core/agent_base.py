@@ -100,6 +100,8 @@ class BaseAgent(ABC):
                 await self.loop_task
             except asyncio.CancelledError:
                 pass
+            except Exception:
+                pass
     
     async def send_message(self, to_agent: str, message_type: str, payload: Dict[str, Any]):
         """Send message to another agent"""
