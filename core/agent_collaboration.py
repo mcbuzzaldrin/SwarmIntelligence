@@ -113,7 +113,7 @@ class CollaborationCoordinator:
             logger.info(f"  Step {i+1}/{len(workflow)}: Sending to {agent_id}")
             await self.message_queue.send_message(message)
             
-            response = await self._wait_for_response(agent_id, timeout=30.0)
+            response = await self._wait_for_response(agent_id, timeout=60.0)
             
             if response:
                 # Handle both dict and string responses
