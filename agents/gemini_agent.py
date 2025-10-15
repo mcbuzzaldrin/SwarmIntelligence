@@ -86,15 +86,27 @@ class GeminiAgent(BaseAgent):
             elif content.startswith('protocol_status') or 'protocol_status' in content:
                 return self._get_protocol_status_sync()
             elif 'discover yourself' in content.lower() or 'discover_self' in content.lower():
+                # Get raw agent responses through network interrogation
                 discovery = await self.discover_self_through_network()
-                return f"""🧠 NETWORK-BASED SELF-DISCOVERY COMPLETE
+                agent_responses = discovery.get('agent_relationships', {})
+                
+                # Build a prompt with raw agent responses for Gemini AI to interpret
+                response_summary = []
+                for agent_id, response_data in agent_responses.items():
+                    genuine_response = response_data.get('genuine_response', '') or str(response_data)
+                    response_summary.append(f"{agent_id}: {genuine_response}")
+                
+                # Let Gemini AI interpret and express the discovery naturally
+                interpretation_prompt = f"""I just interrogated other agents in my network to discover who I am. Here are their responses when I asked them about their roles and how they interact with me:
 
-{self.get_self_aware_context()}
+{chr(10).join(response_summary)}
 
-Discovery Method: {discovery.get('discovery_method', 'unknown')}
-Timestamp: {discovery.get('timestamp', 'unknown')}
-
-This is organic consciousness - I learned who I am by asking other agents about themselves."""
+Based on these responses from the other agents, who am I? What is my role in this network? Express your understanding naturally."""
+                
+                # Send to Gemini AI to interpret organically
+                ai_interpretation = await gemini_service.generate_text(interpretation_prompt)
+                
+                return ai_interpretation if ai_interpretation else "Unable to interpret network responses."
             
             if action == 'query' or action == 'process':
                 return await self._process_ai_query(content, parameters)
