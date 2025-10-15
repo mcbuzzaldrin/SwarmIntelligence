@@ -40,7 +40,7 @@ class IntelligentTriggerSystem:
         self.pattern_history: Dict[str, List[Dict]] = {}
         self.trigger_thresholds = {
             'error_rate': 0.3,  # 30% error rate triggers help
-            'complexity': 0.7,  # 70% complexity triggers collaboration
+            'complexity': 0.5,  # 50% complexity triggers collaboration (lowered for better detection)
             'processing_time': 5.0,  # 5 seconds triggers timeout concern
             'pattern_repetition': 3,  # 3 repetitions triggers pattern detection
         }

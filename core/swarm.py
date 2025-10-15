@@ -165,8 +165,41 @@ class AgentSwarm:
                 raise ValueError(f"Unknown agent: {target_agent}")
             else:
                 agent = self.agents[target_agent]
-                # Execute command
-                response = await agent.execute_command(parsed_command)
+                
+                # Check if intelligent collaboration is needed BEFORE processing
+                # Calculate complexity score for this command
+                context = {
+                    'command': parsed_command,
+                    'content': parsed_command.get('content', ''),  # Use 'content' key for complexity calc
+                    'task': parsed_command.get('content', ''),
+                    'action': parsed_command.get('action', '')
+                }
+                complexity_score = self.intelligent_triggers.calculate_complexity_score(context)
+                
+                # Update agent state with current command context
+                self.intelligent_triggers.update_agent_state(target_agent, {
+                    'complexity_score': complexity_score,
+                    'processing_time': 0.0,
+                    'error_count': 0
+                })
+                
+                # Check for collaboration triggers
+                collab_result = await self.intelligent_triggers.check_and_trigger_collaboration(
+                    agent_id=target_agent,
+                    context=context,
+                    swarm=self
+                )
+                
+                if collab_result:
+                    # Use collaboration result as response
+                    if isinstance(collab_result, dict):
+                        final = collab_result.get('final_result', collab_result)
+                        response = f"🤝 Collaborative Response:\n{final}"
+                    else:
+                        response = f"🤝 Collaborative Response:\n{collab_result}"
+                else:
+                    # Execute command normally
+                    response = await agent.execute_command(parsed_command)
             
             # Validate response
             validation_passed = await self.validator.validate(response, parsed_command)

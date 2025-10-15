@@ -114,7 +114,9 @@ class CollaborationCoordinator:
             response = await self._wait_for_response(agent_id, timeout=5.0)
             
             if response:
-                logger.info(f"  ✓ {agent_id} responded: {response.get('summary', 'processed')}")
+                # Handle both dict and string responses
+                summary = response.get('summary', 'processed') if isinstance(response, dict) else 'processed'
+                logger.info(f"  ✓ {agent_id} responded: {summary}")
                 responses.append({
                     'agent': agent_id,
                     'response': response,
@@ -139,7 +141,11 @@ class CollaborationCoordinator:
         while asyncio.get_event_loop().time() - start_time < timeout:
             message = await self.message_queue.get_message('collaboration_coordinator', timeout=0.5)
             if message and message.from_agent == agent_id:
-                return message.payload.get('response')
+                # Handle both dict and string payloads
+                if isinstance(message.payload, dict):
+                    return message.payload.get('response', message.payload)
+                else:
+                    return message.payload
             await asyncio.sleep(0.1)
         
         return None
