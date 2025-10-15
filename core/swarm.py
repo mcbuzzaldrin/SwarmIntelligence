@@ -195,11 +195,24 @@ class AgentSwarm:
                 
                 if collab_result:
                     # Use collaboration result as response
-                    if isinstance(collab_result, dict):
-                        final = collab_result.get('final_result', collab_result)
-                        response = f"🤝 Collaborative Response:\n{final}"
+                    if isinstance(collab_result, dict) and collab_result.get('responses'):
+                        # We have actual agent responses - format them nicely
+                        responses = collab_result.get('responses', [])
+                        final_result = collab_result.get('final_result', {})
+                        
+                        # Extract the final collaborative output
+                        if isinstance(final_result, dict):
+                            output = final_result.get('result', final_result.get('summary', str(final_result)))
+                        else:
+                            output = str(final_result)
+                        
+                        # Build collaborative response showing which agents participated
+                        participating_agents = [r['agent'] for r in responses]
+                        response = f"🤝 Collaborative Response ({' → '.join(participating_agents)}):\n\n{output}"
                     else:
-                        response = f"🤝 Collaborative Response:\n{collab_result}"
+                        # No responses yet - execute command normally instead
+                        logger.warning("Collaboration triggered but no responses received - executing normally")
+                        response = await agent.execute_command(parsed_command)
                 else:
                     # Execute command normally
                     response = await agent.execute_command(parsed_command)
