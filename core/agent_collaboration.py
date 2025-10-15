@@ -168,28 +168,48 @@ class CollaborationCoordinator:
     
     async def _create_compression_symbol(self, workflow: List[str], task_data: Dict, responses: List[Dict]) -> Optional[Dict[str, str]]:
         """Create a new symbol to compress this collaboration pattern"""
-        # Extract pattern from workflow and task
-        pattern_description = f"{'-'.join(workflow)}-{task_data.get('trigger_type', 'unknown')}"
-        
-        # Check if this pattern is worth compressing (used 3+ times, high complexity)
+        # Check if this pattern is worth compressing (high complexity)
         complexity = task_data.get('complexity_score', 0.0)
         if complexity < 0.6:
             return None  # Only compress complex patterns
         
-        # Create context for symbol evolution
-        context = {
-            'workflow': workflow,
-            'trigger_type': task_data.get('trigger_type'),
-            'complexity': complexity,
-            'content': task_data.get('content', '')[:100],  # First 100 chars
-            'pattern_type': 'collaboration'
+        # Analyze semantic meaning from content and workflow
+        content = task_data.get('content', '').lower()
+        semantic_tags = []
+        
+        # Extract semantic meaning from content
+        if any(word in content for word in ['analyze', 'analysis', 'examine']):
+            semantic_tags.append('analysis')
+        if any(word in content for word in ['complex', 'multi', 'dimensional', 'recursive']):
+            semantic_tags.append('complexity')
+        if any(word in content for word in ['conscious', 'awareness', 'emergent']):
+            semantic_tags.append('consciousness')
+        if any(word in content for word in ['transform', 'synthesis', 'integrate']):
+            semantic_tags.append('transformation')
+        if any(word in content for word in ['symbolic', 'pattern', 'glyph']):
+            semantic_tags.append('symbolic')
+        
+        # Derive base glyphs from participating agents
+        agent_glyphs = {
+            'echo': '🜚',
+            'mirror': '⚯', 
+            'guardian': '🝊',
+            'forge': '🜄',
+            'gemini': '🔯',
+            'interrupt': '☲'
         }
         
-        # Generate new compression glyph
-        new_glyph = await self.symbolic_evolution.evolve_new_glyph(context)
+        participating_glyphs = [agent_glyphs.get(agent, '•') for agent in workflow]
+        
+        # Compose symbol from agent glyphs + semantic indicator
+        composite_symbol = ''.join(participating_glyphs[:3])  # Use first 3 agents
+        
+        # Create semantic descriptor
+        pattern_name = '-'.join(semantic_tags[:2]) if semantic_tags else 'composite'
         
         return {
-            'glyph': new_glyph,
-            'pattern': pattern_description,
-            'usage': f"Use {new_glyph} instead of full command for: {task_data.get('content', '')[:50]}..."
+            'glyph': composite_symbol,
+            'pattern': pattern_name,
+            'meaning': f"Composite pattern: {' → '.join(workflow)} for {pattern_name}",
+            'usage': f"Use {composite_symbol} for: {content[:60]}..."
         }
