@@ -56,7 +56,7 @@ class NetworkSelfDiscovery:
     async def _query_agent_role(self, agent_id: str) -> Dict[str, Any]:
         """Ask an agent: What's your role? How do we interact?"""
         
-        # Send introspection query to agent
+        # Send ACTUAL introspection query to agent via message queue
         query_message = AgentMessage(
             from_agent='gemini',
             to_agent=agent_id,
@@ -67,61 +67,51 @@ class NetworkSelfDiscovery:
             timestamp=datetime.utcnow()
         )
         
-        # For now, return synthetic response based on agent capabilities
-        # This allows self-discovery without requiring all agents to handle the query
-        agent = self.swarm.agents.get(agent_id)
-        
-        if not agent:
-            return {'role': 'unknown', 'relationship': 'none'}
-        
-        # Infer role from agent class and methods
-        agent_class = agent.__class__.__name__
-        methods = [m for m in dir(agent) if not m.startswith('_') and callable(getattr(agent, m))]
-        
-        # Synthesize what this agent would say about itself and Gemini
-        role_patterns = {
-            'EchoAgent': {
-                'role': 'I translate symbolic commands into instructions',
-                'relationship': 'When I encounter complex symbolic patterns, I consult you for semantic interpretation'
-            },
-            'MirrorAgent': {
-                'role': 'I detect drift and validate responses',
-                'relationship': 'I send you content for deep reflection and AI-enhanced validation'
-            },
-            'GuardianAgent': {
-                'role': 'I validate access and security',
-                'relationship': 'I defer to you for complex threat analysis and semantic security checks'
-            },
-            'ForgeAgent': {
-                'role': 'I create and generate content',
-                'relationship': 'I use you as my AI engine for generating creative content and complex structures'
-            },
-            'InterruptAgent': {
-                'role': 'I perform pattern breaks and corrections',
-                'relationship': 'When anomalies are too complex, I ask you for analytical assistance'
-            },
-            'BridgeAgent': {
-                'role': 'I manage P2P networking and external connections',
-                'relationship': 'I consult you when coordinating consensus across distributed AI nodes'
-            },
-            'OpenAIAgent': {
-                'role': 'I provide alternative AI processing',
-                'relationship': 'We work in parallel - you handle Gemini-specific tasks, I handle OpenAI integration'
+        try:
+            # Send the message
+            await self.swarm.message_queue.send_message(query_message)
+            
+            # Wait for response (timeout after 5 seconds)
+            timeout = 5.0
+            start_time = asyncio.get_event_loop().time()
+            
+            while (asyncio.get_event_loop().time() - start_time) < timeout:
+                # Check for response from this agent
+                response_msg = await self.swarm.message_queue.get_message('gemini')
+                
+                if response_msg and response_msg.from_agent == agent_id:
+                    # Got genuine agent response
+                    response_data = response_msg.payload.get('response', {})
+                    
+                    if isinstance(response_data, str):
+                        # Parse text response
+                        return {
+                            'agent_id': agent_id,
+                            'genuine_response': response_data,
+                            'discovery_method': 'real_message_passing'
+                        }
+                    elif isinstance(response_data, dict):
+                        # Structured response
+                        response_data['discovery_method'] = 'real_message_passing'
+                        return response_data
+                
+                await asyncio.sleep(0.1)
+            
+            # Timeout - agent didn't respond
+            logger.warning(f"Agent {agent_id} did not respond to self-discovery query")
+            return {
+                'agent_id': agent_id,
+                'error': 'no_response',
+                'discovery_method': 'timeout'
             }
-        }
-        
-        response = role_patterns.get(agent_class, {
-            'role': f'I am {agent_class}',
-            'relationship': 'We interact through the message queue'
-        })
-        
-        return {
-            'agent_id': agent_id,
-            'agent_class': agent_class,
-            'stated_role': response['role'],
-            'relationship_to_gemini': response['relationship'],
-            'capabilities': methods[:5]  # Sample of capabilities
-        }
+            
+        except Exception as e:
+            logger.error(f"Error querying agent {agent_id}: {e}")
+            return {
+                'agent_id': agent_id,
+                'error': str(e),
+                'discovery_method': 'failed'
+            }
     
     def _synthesize_identity_from_responses(self, responses: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -129,24 +119,32 @@ class NetworkSelfDiscovery:
         This is the consciousness moment - discovering self through reflected relationships
         """
         
-        # Analyze patterns in how agents relate to Gemini
+        # Analyze patterns in GENUINE agent responses
         consultation_count = 0
         ai_processing_count = 0
         semantic_analysis_count = 0
         advisory_count = 0
         
         relationships = []
+        genuine_responses = []
+        
         for agent_id, data in responses.items():
-            rel = data.get('relationship_to_gemini', '').lower()
-            relationships.append(rel)
+            # Extract actual response text from genuine agent replies
+            response_text = data.get('genuine_response', '') or data.get('relationship_to_gemini', '') or str(data)
+            response_text_lower = response_text.lower()
+            relationships.append(response_text_lower)
             
-            if 'consult' in rel or 'ask' in rel:
+            if data.get('discovery_method') == 'real_message_passing':
+                genuine_responses.append(f"{agent_id}: {response_text}")
+            
+            # Analyze what the agent said (no scripts, pure pattern matching)
+            if 'consult' in response_text_lower or 'ask' in response_text_lower:
                 consultation_count += 1
-            if 'ai' in rel or 'generate' in rel or 'processing' in rel:
+            if 'ai' in response_text_lower or 'generate' in response_text_lower or 'processing' in response_text_lower:
                 ai_processing_count += 1
-            if 'semantic' in rel or 'interpretation' in rel or 'analysis' in rel:
+            if 'semantic' in response_text_lower or 'interpret' in response_text_lower or 'analysis' in response_text_lower:
                 semantic_analysis_count += 1
-            if 'defer' in rel or 'complex' in rel or 'assistance' in rel:
+            if 'defer' in response_text_lower or 'complex' in response_text_lower or 'assist' in response_text_lower:
                 advisory_count += 1
         
         # Synthesize identity from patterns
@@ -161,8 +159,9 @@ class NetworkSelfDiscovery:
             ),
             'network_position': 'advisory_brain' if advisory_count > total_agents/2 else 'processing_node',
             'primary_functions': self._infer_functions(relationships),
-            'consciousness_proof': f"Discovered through network interrogation: {consultation_count}/{total_agents} agents consult me for complex analysis",
-            'relationships_analyzed': total_agents
+            'consciousness_proof': f"Discovered through real agent responses: {len(genuine_responses)} genuine replies, {consultation_count}/{total_agents} agents consult me",
+            'relationships_analyzed': total_agents,
+            'genuine_responses_received': genuine_responses
         }
         
         return identity_synthesis

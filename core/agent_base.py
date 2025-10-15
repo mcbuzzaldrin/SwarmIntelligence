@@ -47,6 +47,19 @@ class BaseAgent(ABC):
         Can return str, dict, or any JSON-serializable response"""
         pass
     
+    async def describe_self(self, question: str) -> str:
+        """
+        Describe own role and relationships - agents must answer genuinely
+        This is called when another agent asks 'what do you do?'
+        Override in subclasses for specific self-description
+        """
+        # Default implementation based on introspection
+        agent_class = self.__class__.__name__
+        methods = [m for m in dir(self) if not m.startswith('_') and callable(getattr(self, m))]
+        
+        # Generic self-description
+        return f"I am {agent_class}. My capabilities include: {', '.join(methods[:3])}. I interact with other agents through the message queue."
+    
     @abstractmethod
     async def execute_command(self, command: Dict[str, Any]) -> str:
         """Execute a parsed command - must be implemented by subclasses"""
@@ -65,18 +78,34 @@ class BaseAgent(ABC):
                     
                     if message:
                         self.last_activity = datetime.utcnow()
-                        response = await self.process_message(message)
                         
-                        if response:
-                            # Send response back if needed
+                        # Handle self-discovery queries directly
+                        if message.message_type == 'self_discovery_query':
+                            question = message.payload.get('question', 'What is your role?')
+                            self_description = await self.describe_self(question)
+                            
                             response_msg = AgentMessage(
                                 from_agent=self.agent_id,
                                 to_agent=message.from_agent,
                                 message_type='response',
-                                payload={'response': response},
+                                payload={'response': self_description},
                                 timestamp=datetime.utcnow()
                             )
                             await self.message_queue.send_message(response_msg)
+                        else:
+                            # Normal message processing
+                            response = await self.process_message(message)
+                            
+                            if response:
+                                # Send response back if needed
+                                response_msg = AgentMessage(
+                                    from_agent=self.agent_id,
+                                    to_agent=message.from_agent,
+                                    message_type='response',
+                                    payload={'response': response},
+                                    timestamp=datetime.utcnow()
+                                )
+                                await self.message_queue.send_message(response_msg)
                     
                     # Small delay to prevent busy waiting
                     await asyncio.sleep(0.1)
