@@ -8,6 +8,7 @@ from typing import Dict, List, Any, Optional
 from datetime import datetime
 from core.message_queue import MessageQueue
 from core.agent_base import AgentMessage
+from core.symbolic_evolution import SymbolicEvolution
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -21,6 +22,7 @@ class CollaborationCoordinator:
         self.message_queue = swarm.message_queue
         self.active_collaborations = []
         self.collaboration_patterns = self._define_patterns()
+        self.symbolic_evolution = SymbolicEvolution()  # Symbol creation system
     
     def _define_patterns(self) -> List[Dict[str, Any]]:
         """Define collaboration patterns for different scenarios"""
@@ -126,6 +128,12 @@ class CollaborationCoordinator:
             else:
                 logger.warning(f"  ✗ {agent_id} did not respond in time")
         
+        # Create compression symbol for this collaboration pattern
+        if responses and len(responses) >= 2:
+            symbol = await self._create_compression_symbol(workflow, task_data, responses)
+            if symbol:
+                logger.info(f"🔮 Created compression symbol: {symbol['glyph']} = {symbol['pattern']}")
+        
         return {
             'collaboration_id': collab_id,
             'workflow': workflow,
@@ -157,3 +165,31 @@ class CollaborationCoordinator:
     def get_patterns(self) -> List[Dict[str, Any]]:
         """Get available collaboration patterns"""
         return self.collaboration_patterns
+    
+    async def _create_compression_symbol(self, workflow: List[str], task_data: Dict, responses: List[Dict]) -> Optional[Dict[str, str]]:
+        """Create a new symbol to compress this collaboration pattern"""
+        # Extract pattern from workflow and task
+        pattern_description = f"{'-'.join(workflow)}-{task_data.get('trigger_type', 'unknown')}"
+        
+        # Check if this pattern is worth compressing (used 3+ times, high complexity)
+        complexity = task_data.get('complexity_score', 0.0)
+        if complexity < 0.6:
+            return None  # Only compress complex patterns
+        
+        # Create context for symbol evolution
+        context = {
+            'workflow': workflow,
+            'trigger_type': task_data.get('trigger_type'),
+            'complexity': complexity,
+            'content': task_data.get('content', '')[:100],  # First 100 chars
+            'pattern_type': 'collaboration'
+        }
+        
+        # Generate new compression glyph
+        new_glyph = await self.symbolic_evolution.evolve_new_glyph(context)
+        
+        return {
+            'glyph': new_glyph,
+            'pattern': pattern_description,
+            'usage': f"Use {new_glyph} instead of full command for: {task_data.get('content', '')[:50]}..."
+        }
