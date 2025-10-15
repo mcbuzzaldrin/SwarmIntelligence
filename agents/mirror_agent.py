@@ -4,6 +4,7 @@ Reflects and analyzes input, providing insights and reversals
 """
 
 from typing import Dict, Any, Optional
+from datetime import datetime
 from core.agent_base import BaseAgent, AgentMessage
 from services.gemini_service import gemini_service
 from utils.logger import setup_logger
@@ -17,7 +18,7 @@ class MirrorAgent(BaseAgent):
         super().__init__(agent_id, message_queue)
         self.reflection_count = 0
     
-    async def process_message(self, message: AgentMessage) -> Optional[str]:
+    async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
         try:
             payload = message.payload
@@ -30,6 +31,23 @@ class MirrorAgent(BaseAgent):
             elif message_type == 'direct':
                 content = payload.get('content', '')
                 return await self._analyze_content(content)
+            
+            elif message_type == 'collaboration':
+                logger.info(f"🤝 Mirror Agent: Collaboration step {payload.get('step')}/{payload.get('total_steps')}")
+                result = await self._handle_collaboration(payload)
+                
+                # Send response back to collaboration coordinator
+                response_msg = AgentMessage(
+                    from_agent=self.agent_id,
+                    to_agent='collaboration_coordinator',
+                    message_type='collaboration_response',
+                    payload={'response': result},
+                    timestamp=datetime.utcnow()
+                )
+                await self.message_queue.send_message(response_msg)
+                logger.info(f"  ✓ Sent collaboration response back to coordinator")
+                
+                return result
             
             else:
                 return f"Mirror Agent: Reflecting unknown message type '{message_type}'"
@@ -166,3 +184,24 @@ class MirrorAgent(BaseAgent):
     def reset_reflection_count(self):
         """Reset reflection counter"""
         self.reflection_count = 0
+    
+    async def _handle_collaboration(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Handle collaboration message from other agents"""
+        data = payload.get('data', {})
+        collab_id = payload.get('collaboration_id', 'unknown')
+        
+        if isinstance(data, str):
+            refined = await self._reflect_content(data, {'ai': True})
+        elif isinstance(data, dict):
+            content = data.get('result', '') or data.get('response', '') or str(data)
+            refined = await self._reflect_content(content, {'ai': True})
+        else:
+            refined = f"Mirror reflection: {str(data)}"
+        
+        return {
+            'agent': self.agent_id,
+            'action': 'refined',
+            'result': refined,
+            'summary': f"Mirror: Refined and validated output",
+            'collaboration_id': collab_id
+        }

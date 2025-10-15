@@ -28,7 +28,7 @@ class ForgeAgent(BaseAgent):
             'csv': 'id,content,timestamp\n{{random_id}},{{content}},{{timestamp}}'
         }
     
-    async def process_message(self, message: AgentMessage) -> Optional[str]:
+    async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
         try:
             payload = message.payload
@@ -45,6 +45,23 @@ class ForgeAgent(BaseAgent):
             elif message_type == 'direct':
                 content = payload.get('content', '')
                 return await self._create_content(content, {})
+            
+            elif message_type == 'collaboration':
+                logger.info(f"🤝 Forge Agent: Collaboration step {payload.get('step')}/{payload.get('total_steps')}")
+                result = await self._handle_collaboration(payload)
+                
+                # Send response back to collaboration coordinator
+                response_msg = AgentMessage(
+                    from_agent=self.agent_id,
+                    to_agent='collaboration_coordinator',
+                    message_type='collaboration_response',
+                    payload={'response': result},
+                    timestamp=datetime.utcnow()
+                )
+                await self.message_queue.send_message(response_msg)
+                logger.info(f"  ✓ Sent collaboration response back to coordinator")
+                
+                return result
             
             else:
                 return f"Forge Agent: Forging response to unknown message type '{message_type}'"
@@ -248,3 +265,24 @@ class ForgeAgent(BaseAgent):
     def add_template(self, name: str, template: str):
         """Add custom template"""
         self.templates[name] = template
+    
+    async def _handle_collaboration(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Handle collaboration message from other agents"""
+        data = payload.get('data', {})
+        collab_id = payload.get('collaboration_id', 'unknown')
+        
+        if isinstance(data, str):
+            created = await self._create_content(data, {'complexity': 'high', 'ai': True})
+        elif isinstance(data, dict):
+            content = data.get('result', '') or data.get('response', '') or str(data)
+            created = await self._create_content(content, {'complexity': 'high', 'ai': True})
+        else:
+            created = f"Forge creation: {str(data)}"
+        
+        return {
+            'agent': self.agent_id,
+            'action': 'created',
+            'result': created,
+            'summary': f"Forge: Expanded and structured the content",
+            'collaboration_id': collab_id
+        }

@@ -4,6 +4,7 @@ Direct interface to Google Gemini AI for advanced text processing
 """
 
 from typing import Dict, Any, Optional
+from datetime import datetime
 from core.agent_base import BaseAgent, AgentMessage
 from services.gemini_service import gemini_service
 from utils.logger import setup_logger
@@ -21,7 +22,7 @@ class GeminiAgent(BaseAgent):
         self.symbolic_bundles = {}
         self.ra_keys = []
     
-    async def process_message(self, message: AgentMessage) -> Optional[str]:
+    async def process_message(self, message: AgentMessage) -> Optional[Any]:
         """Process incoming message"""
         try:
             payload = message.payload
@@ -43,6 +44,23 @@ class GeminiAgent(BaseAgent):
             elif message_type == 'direct':
                 content = payload.get('content', '')
                 return await self._process_ai_query(content, {})
+            
+            elif message_type == 'collaboration':
+                logger.info(f"🤝 Gemini Agent: Collaboration step {payload.get('step')}/{payload.get('total_steps')}")
+                result = await self._handle_collaboration(payload)
+                
+                # Send response back to collaboration coordinator
+                response_msg = AgentMessage(
+                    from_agent=self.agent_id,
+                    to_agent='collaboration_coordinator',
+                    message_type='collaboration_response',
+                    payload={'response': result},
+                    timestamp=datetime.utcnow()
+                )
+                await self.message_queue.send_message(response_msg)
+                logger.info(f"  ✓ Sent collaboration response back to coordinator")
+                
+                return result
             
             else:
                 return f"Gemini Agent: Processing '{message_type}' request with AI assistance"
@@ -311,3 +329,24 @@ class GeminiAgent(BaseAgent):
         self.attuned = True
         
         logger.info(f"Gemini agent attuned with {len(self.protocol_context)} context entries")
+    
+    async def _handle_collaboration(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Handle collaboration message from other agents"""
+        data = payload.get('data', {})
+        collab_id = payload.get('collaboration_id', 'unknown')
+        
+        if isinstance(data, str):
+            processed = await self._process_ai_query(data, {'depth': 'deep'})
+        elif isinstance(data, dict):
+            content = data.get('result', '') or data.get('response', '') or str(data)
+            processed = await self._process_ai_query(content, {'depth': 'deep'})
+        else:
+            processed = f"Gemini analysis: {str(data)}"
+        
+        return {
+            'agent': self.agent_id,
+            'action': 'analyzed',
+            'result': processed,
+            'summary': f"Gemini: Deep AI analysis and ideation",
+            'collaboration_id': collab_id
+        }
