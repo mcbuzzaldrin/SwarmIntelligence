@@ -79,7 +79,13 @@ Preferred communication style: Simple, everyday language.
   - **External Query Processing**: Guardian → Gemini → Echo (validate → process → respond)
   - **Network Consensus**: Bridge → Guardian → Gemini (gather → validate → synthesize)
   - **Creative Synthesis**: Echo → Gemini → Forge → Mirror (interpret → ideate → create → refine)
-- **Autonomous Collaboration**: Agents spontaneously work together via autonomous engine triggers.
+- **Intelligent Triggers** (October 2025): Agents make smart decisions about when to collaborate:
+  - **State-Based Analysis**: Monitors error rates, processing time, complexity, and capability gaps
+  - **Pattern Detection**: Identifies repetitive tasks and stuck states
+  - **Self-Assessment**: Agents evaluate their own needs and request help automatically
+  - **Severity Scoring**: Prioritizes urgent collaboration needs (0.0-1.0 scale)
+  - **Capability Matching**: Automatically finds the right agents for each task
+- **Autonomous Collaboration**: Intelligent triggers replace timer-based automation with real decision-making.
 - **User-Triggered Collaboration**: Use `#collaborate <pattern_name>` to manually initiate collaborative workflows.
 - **Message-Based Communication**: Agents exchange structured messages through async message queue.
 - **Workflow Tracking**: Active collaborations tracked with status logging and summaries.

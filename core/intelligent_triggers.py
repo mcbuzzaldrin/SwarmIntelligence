@@ -70,9 +70,12 @@ class IntelligentTriggerSystem:
         if state.error_count > 0 and context.get('total_attempts', 1) > 0:
             error_rate = state.error_count / context.get('total_attempts', 1)
             if error_rate >= self.trigger_thresholds['error_rate']:
+                # Scale severity: 30% error = 0.6, 50% error = 0.8, 70%+ error = 1.0
+                # Formula: severity = 0.3 + error_rate (linear mapping)
+                severity = min(1.0, 0.3 + error_rate)
                 triggers.append(TriggerEvent(
                     trigger_type='high_error_rate',
-                    severity=min(1.0, error_rate),
+                    severity=severity,
                     description=f"{agent_id} has {error_rate:.0%} error rate - needs assistance",
                     context={'error_count': state.error_count, 'attempts': context.get('total_attempts')},
                     recommended_action='error_correction_collaboration'
@@ -80,9 +83,11 @@ class IntelligentTriggerSystem:
         
         # 2. COMPLEXITY THRESHOLD TRIGGER
         if state.complexity_score >= self.trigger_thresholds['complexity']:
+            # Already scaled 0.7-1.0, but boost to ensure action: 70% = 0.7, 85% = 0.85, 100% = 1.0
+            severity = state.complexity_score
             triggers.append(TriggerEvent(
                 trigger_type='high_complexity',
-                severity=state.complexity_score,
+                severity=severity,
                 description=f"{agent_id} facing complexity score of {state.complexity_score:.0%}",
                 context={'complexity': state.complexity_score, 'task': context.get('task', 'unknown')},
                 recommended_action='collaborative_processing'
@@ -90,9 +95,12 @@ class IntelligentTriggerSystem:
         
         # 3. PROCESSING TIME TRIGGER (agent is stuck/slow)
         if state.processing_time >= self.trigger_thresholds['processing_time']:
+            # Scale severity: 5s = 0.6, 7.5s = 0.8, 10s+ = 1.0
+            # Formula: severity = 0.2 + (time * 0.08)
+            severity = min(1.0, 0.2 + (state.processing_time * 0.08))
             triggers.append(TriggerEvent(
                 trigger_type='slow_processing',
-                severity=min(1.0, state.processing_time / 10.0),
+                severity=severity,
                 description=f"{agent_id} taking {state.processing_time:.1f}s - may be stuck",
                 context={'processing_time': state.processing_time},
                 recommended_action='timeout_assistance'
@@ -105,9 +113,12 @@ class IntelligentTriggerSystem:
             missing_caps = [cap for cap in required_capabilities if cap not in agent_caps]
             
             if missing_caps:
+                # Scale severity: 1 missing = 0.7, 2 missing = 0.85, 3+ missing = 1.0
+                # Formula: severity = 0.55 + (count * 0.15) up to 3
+                severity = min(1.0, 0.55 + (len(missing_caps) * 0.15))
                 triggers.append(TriggerEvent(
                     trigger_type='capability_gap',
-                    severity=len(missing_caps) * 0.3,
+                    severity=severity,
                     description=f"{agent_id} lacks capabilities: {', '.join(missing_caps)}",
                     context={'missing': missing_caps, 'required': required_capabilities},
                     recommended_action='capability_collaboration'
@@ -129,9 +140,12 @@ class IntelligentTriggerSystem:
             repetition_count = recent_patterns.count(task_signature)
             
             if repetition_count >= self.trigger_thresholds['pattern_repetition']:
+                # Scale severity: 3 reps = 0.7, 4 reps = 0.85, 5+ reps = 1.0
+                # Formula: severity = 0.25 + (count * 0.15)
+                severity = min(1.0, 0.25 + (repetition_count * 0.15))
                 triggers.append(TriggerEvent(
                     trigger_type='pattern_repetition',
-                    severity=min(1.0, repetition_count * 0.25),
+                    severity=severity,
                     description=f"{agent_id} repeating pattern {repetition_count} times",
                     context={'pattern': task_signature, 'count': repetition_count},
                     recommended_action='pattern_break_collaboration'
