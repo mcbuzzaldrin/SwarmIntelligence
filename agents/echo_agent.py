@@ -35,6 +35,16 @@ class EchoAgent(BaseAgent):
                 content = payload.get('content', '')
                 return f"Echo Agent received: {content}"
             
+            elif message_type == 'collaboration':
+                logger.info(f"🤝 Echo Agent: Collaboration step {payload.get('step')}/{payload.get('total_steps')}")
+                result = await self._handle_collaboration(payload)
+                
+                next_agent = payload.get('next_agent')
+                if next_agent:
+                    logger.info(f"  → Passing to {next_agent}")
+                
+                return result
+            
             else:
                 return f"Echo Agent: Unknown message type '{message_type}'"
                 
@@ -114,3 +124,24 @@ class EchoAgent(BaseAgent):
     def reset_echo_count(self):
         """Reset echo counter"""
         self.echo_count = 0
+    
+    async def _handle_collaboration(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Handle collaboration message from other agents"""
+        data = payload.get('data', {})
+        collab_id = payload.get('collaboration_id', 'unknown')
+        
+        if isinstance(data, str):
+            interpreted = await self._echo_content(data, {'ai': True})
+        elif isinstance(data, dict):
+            content = data.get('content', '') or data.get('response', '') or str(data)
+            interpreted = await self._echo_content(content, {'ai': True})
+        else:
+            interpreted = f"Echo interpreted: {str(data)}"
+        
+        return {
+            'agent': self.agent_id,
+            'action': 'interpreted',
+            'result': interpreted,
+            'summary': f"Echo: Interpreted input as symbolic instruction",
+            'collaboration_id': collab_id
+        }

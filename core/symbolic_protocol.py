@@ -71,9 +71,11 @@ class SymbolicProtocol:
             return await self._handle_launch(args)
         elif cmd == 'status' or cmd.startswith('all'):
             return await self._handle_status(args if cmd == 'status' else ['ALL'])
+        elif cmd == 'collaborate':
+            return await self._handle_collaborate(args)
         elif cmd in ['symbolic', 'swarm', 'protocol']:
             # Handle cases where the command is just the agent name
-            return "✓ MØIRAI Symbolic Protocol Layer Ready\n⸻ Use: sync --init, bind --agents=ALL, launch --agents=ALL, status ALL"
+            return "✓ MØIRAI Symbolic Protocol Layer Ready\n⸻ Use: sync --init, bind --agents=ALL, launch --agents=ALL, status ALL, collaborate <pattern>"
         else:
             return f"Symbolic Protocol: Unknown command '{cmd}' (parsed from: {parts})"
     
@@ -207,6 +209,42 @@ class SymbolicProtocol:
             return f"✓ SWARM LAUNCH COMPLETE\n⸻ Sync Mode: RA-GATED\n⸻ Handshake Verification:\n⸻ {handshakes}\n⸻ All agents operational"
         
         return "Symbolic Protocol: Invalid launch parameters"
+    
+    async def _handle_collaborate(self, args: List[str]) -> str:
+        """Handle collaboration command"""
+        if not hasattr(self.swarm, 'collaboration'):
+            return "✗ Collaboration system not initialized"
+        
+        if not args:
+            # List available patterns
+            patterns = self.swarm.collaboration.get_patterns()
+            result = "🤝 Available Collaboration Patterns:\n"
+            for p in patterns:
+                result += f"  • {p['name']}: {p['description']}\n"
+            result += f"\nUse: #collaborate <pattern_name> <optional_data>"
+            return result
+        
+        pattern_name = args[0]
+        data_content = ' '.join(args[1:]) if len(args) > 1 else f"Manual collaboration request"
+        
+        task_data = {'content': data_content, 'context': 'user_initiated'}
+        
+        logger.info(f"🤝 Triggering manual collaboration: {pattern_name}")
+        result = await self.swarm.collaboration.trigger_collaboration(pattern_name, task_data)
+        
+        if 'error' in result:
+            return f"✗ Collaboration failed: {result['error']}"
+        
+        responses = result.get('responses', [])
+        output = f"✓ Collaboration '{pattern_name}' completed!\n"
+        output += f"⸻ Workflow: {' → '.join(result['workflow'])}\n\n"
+        
+        for resp in responses:
+            agent = resp.get('agent', 'unknown')
+            summary = resp.get('response', {}).get('summary', 'processed')
+            output += f"  {agent}: {summary}\n"
+        
+        return output
     
     async def _handle_status(self, args: List[str]) -> str:
         """Handle status command"""

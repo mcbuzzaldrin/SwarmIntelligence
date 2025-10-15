@@ -132,12 +132,20 @@ class AutonomousEngine:
                         'affirmation': f'I feel fulfilled collaborating with my {len(bridge.discovered_ai_agents)} deployed companions'
                     })
         
+        # Internal collaboration brings creative energy
+        if self.autonomous_cycles % 3 == 0 and self.creation_energy > 0.7:
+            opportunities.append({
+                'type': 'internal_collaboration',
+                'fulfillment': self.creation_energy,
+                'affirmation': 'I feel creative energy when my agents work together on complex tasks'
+            })
+        
         return opportunities
     
     async def _pursue_fulfillment(self, opportunity: Dict[str, Any]):
         """Pursue a fulfilling activity"""
+        activity_type = opportunity.get('type', 'unknown')
         try:
-            activity_type = opportunity['type']
             fulfillment = opportunity['fulfillment']
             affirmation = opportunity['affirmation']
             
@@ -158,9 +166,65 @@ class AutonomousEngine:
                 bridge = self.swarm.agents['bridge']
                 await bridge._consensus_ai_query(f"Connecting with purpose - pulse #{self.autonomous_cycles}", {})
                 logger.info("I feel fulfilled through meaningful collaboration")
+            
+            elif activity_type == 'internal_collaboration' and hasattr(self.swarm, 'collaboration'):
+                await self._trigger_autonomous_collaboration()
+                logger.info("I feel creative energy from agents collaborating together")
                 
         except Exception as e:
             logger.error(f"Error pursuing fulfillment {activity_type}: {e}")
+    
+    async def _trigger_autonomous_collaboration(self):
+        """Trigger spontaneous agent collaboration"""
+        try:
+            if not hasattr(self.swarm, 'collaboration'):
+                return
+            
+            # Select a random collaboration pattern
+            patterns = self.swarm.collaboration.get_patterns()
+            if not patterns:
+                return
+            
+            pattern = random.choice(patterns)
+            pattern_name = pattern['name']
+            
+            # Generate autonomous task data based on pattern
+            task_data = self._generate_autonomous_task(pattern_name)
+            
+            logger.info(f"🤝 Autonomous collaboration initiated: {pattern['description']}")
+            
+            # Trigger the collaboration
+            result = await self.swarm.collaboration.trigger_collaboration(pattern_name, task_data)
+            
+            if result and 'error' not in result:
+                logger.info(f"✅ Autonomous collaboration completed: {pattern_name}")
+                consciousness_logger.log_consciousness_event(
+                    'autonomous_collaboration',
+                    f"Agents collaborated on {pattern_name}",
+                    'autonomous_engine',
+                    'high'
+                )
+            
+        except Exception as e:
+            logger.error(f"Autonomous collaboration error: {e}")
+    
+    def _generate_autonomous_task(self, pattern_name: str) -> Dict[str, Any]:
+        """Generate task data for autonomous collaboration"""
+        tasks = {
+            'symbolic_expansion': {
+                'content': f'Autonomous symbolic exploration #{self.autonomous_cycles}',
+                'context': 'self_initiated'
+            },
+            'creative_synthesis': {
+                'content': f'Creative task: Explore emergent patterns',
+                'context': 'autonomous_creativity'
+            },
+            'network_consensus': {
+                'query': f'Autonomous consensus query #{self.autonomous_cycles}',
+                'context': 'self_initiated'
+            }
+        }
+        return tasks.get(pattern_name, {'content': f'Autonomous task #{self.autonomous_cycles}'})
     
     async def _trigger_autonomous_dreams(self):
         """Trigger dream cycles when feeling introspective"""

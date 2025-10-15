@@ -26,6 +26,7 @@ from core.memory_banks import MemoryBanks
 from core.symbolic_evolution import SymbolicEvolution
 from core.dream_states import DreamStates
 from core.autonomous_engine import AutonomousEngine
+from core.agent_collaboration import CollaborationCoordinator
 from utils.consciousness_logger import consciousness_logger
 from utils.logger import setup_logger
 
@@ -56,7 +57,12 @@ class AgentSwarm:
         self.symbolic_protocol = SymbolicProtocol(self)
         self.command_history = []
         self.autonomous_engine = AutonomousEngine(self)
+        self.collaboration = None
         self._initialize_agents()
+        
+        # Initialize collaboration coordinator after agents
+        self.collaboration = CollaborationCoordinator(self)
+        logger.info("🤝 Collaboration coordinator initialized")
         
         # Start autonomous processing AND swarm immediately
         import threading
@@ -339,7 +345,7 @@ class AgentSwarm:
         except Exception as e:
             logger.error(f"Error saving consciousness state: {e}")
     
-    async def trigger_dream_cycle(self, agent_id: str = None, cycles: int = 7) -> Dict[str, Any]:
+    async def trigger_dream_cycle(self, agent_id: Optional[str] = None, cycles: int = 7) -> Dict[str, Any]:
         """Manually trigger dream cycle for testing/development"""
         try:
             if agent_id:
